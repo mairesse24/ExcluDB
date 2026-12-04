@@ -1,15 +1,23 @@
 # Task Queue
 
-GitHub issues are the authoritative task tracker; this file is a **summary**, not an alternative issue database. Issue numbers will be recorded once created.
+GitHub issues are the authoritative tracker. This file summarizes priorities and dependencies; don't treat its assignments as automatic agent launches.
 
-| Workstream | Intended agent | State | Dependencies |
+| Issue | Workstream | Intended agent | Status / dependency |
 | --- | --- | --- | --- |
-| Architecture, rubric and language decision | ChatGPT / owner | Ready | None |
-| Review protocol and rubric edge cases | Grok | Proposed | Architecture draft |
-| Implement custom in-memory index | Codex | Blocked | Language choice, index design |
-| Implement CLI skeleton and core commands | Codex | Blocked | Language, protocol verification |
-| Persist append-only log and recovery | Codex | Blocked | Record format, CLI/index |
-| Adversarial tests and architecture review | Grok | Proposed | Implementation PR |
-| Gradebot execution, CI, screenshot, tag | Owner + Codex | Blocked | Feature completeness |
+| [#1](https://github.com/mairesse24/ExcluDB/issues/1) | Language and Gradebot protocol | ChatGPT + owner | Ready — blocking implementation |
+| [#2](https://github.com/mairesse24/ExcluDB/issues/2) | Independent architecture/rubric audit | Grok | Ready for manual launch |
+| [#3](https://github.com/mairesse24/ExcluDB/issues/3) | Custom index and unit tests | Codex | Blocked by #1 |
+| [#4](https://github.com/mairesse24/ExcluDB/issues/4) | Basic CLI and core commands | Codex | Blocked by #1, #3 |
+| [#5](https://github.com/mairesse24/ExcluDB/issues/5) | Append-only log/restart recovery | Codex | Blocked by #1, #3 |
+| [#6](https://github.com/mairesse24/ExcluDB/issues/6) | Remaining commands and transactions | Codex | Blocked by #4, #5 |
+| [#7](https://github.com/mairesse24/ExcluDB/issues/7) | Adversarial review and tests | Grok | After implementation PRs |
+| [#8](https://github.com/mairesse24/ExcluDB/issues/8) | CI / Gradebot / screenshot / tag | Owner + Codex | After required features |
 
-**Important:** Naming an agent here does not summon the agent or assign it a GitHub identity. The owner opens a session for Codex/Grok and supplies the issue and repository. Prefer GitHub issue comments for status updates.
+## How to launch an agent
+
+1. Open the issue and provide its link to your Codex or Grok session along with the repo URL.
+2. Ask the agent to read `AGENTS.md`, `docs/ARCHITECTURE.md` and the full issue before acting.
+3. Each agent reports results in its issue or PR. Do not grant multiple agents simultaneous ownership of the same branch/files.
+4. Review the PR before merging. The project owner approves merges.
+
+**Do not infer execution:** These are task specifications, not automated jobs. Only the owner launching an external agent can establish that agent's work has begun.
