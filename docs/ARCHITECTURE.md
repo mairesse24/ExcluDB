@@ -4,6 +4,17 @@
 
 A **single-process, command-line key-value database**, driven by lines on stdin and returning only protocol responses on stdout. It stores generic keys and values; a project warehouse UI may later consume the engine through a separate adapter or HTTP API.
 
+## Go package layout
+
+- `cmd/excludb`: CLI executable entry point.
+- `internal/index`: custom generic hash table, independent of CLI and storage.
+- `internal/model`: typed values and expiration metadata.
+- `internal/engine`: command semantics and transactions.
+- `internal/storage`: append-only encoding, durability and replay.
+- `internal/cli`: parsing and response formatting.
+
+Module: `github.com/mairesse24/ExcluDB`. Start with Go 1.23 or newer (generics supported); pin the chosen toolchain in go.mod and CI consistently. Use only standard-library dependencies for the initial engine.
+
 ## Logical components
 
 ```text
@@ -20,7 +31,7 @@ STDIN -> command parser -> command dispatcher -> database engine -> STDOUT
 
 ## Custom index
 
-Candidate: **separate-chaining hash table**, written from scratch: array of buckets, linked nodes, custom hash function, collision handling, update, delete, resize. Do not use built-in maps as the database index. An ordered scan of live keys (with sorting) is a simple first implementation of `RANGE`; benchmark before designing a secondary ordered structure.
+Selected initial design: **separate-chaining hash table**, written from scratch: array of buckets, linked nodes, custom hash function, collision handling, update, delete, resize. Do not use built-in maps as the database index. An ordered scan of live keys (with sorting) is a simple first implementation of `RANGE`; benchmark before designing a secondary ordered structure.
 
 A logical entry needs a key, type tag (string/hash/list), value, and optional absolute expiration deadline. Validate type mismatches according to the authoritative assignment specification.
 
