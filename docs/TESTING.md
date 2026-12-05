@@ -5,7 +5,7 @@
 - **Unit tests:** custom index resizing/collisions, command parsing, expiration, type operations, serialization.
 - **Integration tests:** stdin/stdout protocol, persistence across multiple process launches, transaction abort/commit, log recovery.
 - **Adversarial tests:** malformed commands, repeated writes, empty keys/values (if supported), out-of-range lists, integer overflow, partial writes.
-- **CI:** format/lint and tests on every PR/push once language is chosen.
+- **CI:** format/lint and tests on every PR/push using Go: `gofmt`, `go vet ./...`, `go test ./...` and eventually `go test -race ./...`. CI implementation remains pending.
 - **Gradebot:** final black-box evaluation with the exact suite name and run command documented by the course.
 
 ## Test integrity
