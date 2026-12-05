@@ -37,4 +37,4 @@ GitHub issues and pull requests are the authoritative task records. Agents shoul
 
 ## Getting started
 
-Implementation language and exact Gradebot output conventions are pending verification. Build/run instructions will be added once those decisions are confirmed. Do not treat an unimplemented CLI command as available.
+Go is the approved implementation language. Use a Go module named `github.com/mairesse24/ExcluDB` and standard-library tooling. Planned commands (available only after implementation): `go test ./...`, `go vet ./...`, `go build -o bin/excludb ./cmd/excludb`, and `go run ./cmd/excludb`. Exact Gradebot output conventions and suite name remain under verification. The first Codex task is [#3](https://github.com/mairesse24/ExcluDB/issues/3).
