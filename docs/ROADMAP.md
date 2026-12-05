@@ -4,8 +4,8 @@ The priority is **a correct, fully testable assignment submission**. Optional St
 
 ## Milestones
 
-1. **Architecture and protocol review** — document modules, choose implementation language with owner, inspect Gradebot rubric.
-2. **CLI skeleton and custom index** — parser, stdin/stdout loop, custom hash table and tests.
+1. **Architecture and protocol review** — document modules, Go selected by owner; inspect Gradebot rubric (still pending).
+2. **CLI skeleton and custom index** — custom hash table and tests first (#3); parser and stdin/stdout loop after protocol verification (#4).
 3. **Core mutations and persistence** — SET/GET/DEL/EXISTS, append-only log, replay, EXIT.
 4. **Batch / ordered commands** — MSET, MGET, RANGE.
 5. **Expiration** — EXPIRE and TTL with durable deadlines.
