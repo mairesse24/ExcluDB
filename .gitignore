@@ -1,0 +1,29 @@
+# Database runtime files
+data.db
+data.db.*
+*.db-wal
+*.db-shm
+
+# Generated build artifacts and executables
+bin/
+dist/
+build/
+*.exe
+*.test
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Python caches (if Python selected)
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+
+# Local secrets
+.env
+.env.*
+!.env.example
