@@ -14,6 +14,10 @@ Build a generic, persistent, command-line key-value database for the CSCE 4350 p
 - No hardcoded personal projects inside the engine.
 - Treat the user as project owner and final approver for merges and design changes.
 
+## Go implementation
+
+Go is approved. Use idiomatic packages, `gofmt`, `go test ./...` and `go vet ./...`; keep the core dependency-free. Use slices and linked nodes for the custom index, not Go maps. Keep CLI formatting separate from the index. Issue #3 is the first implementation task; wait for the documentation PR to merge before branching from main.
+
 ## Work allocation
 
 - **ChatGPT**: architecture facilitator, issue/spec authoring, integration/review; may implement only an expressly assigned issue.
