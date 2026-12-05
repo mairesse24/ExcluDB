@@ -41,3 +41,7 @@ Source: course description provided by the project owner. **Exact protocol detai
 6. Confirm list range indexing and hash retrieval ordering.
 
 Do **not** guess these details and bake guesses into the final implementation. Document answers as they become verified.
+
+## Implementation decision
+
+Go is approved by the owner. The index task #3 is independent of unresolved command output conventions; CLI implementation remains gated on protocol verification.
