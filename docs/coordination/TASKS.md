@@ -4,10 +4,10 @@ GitHub issues are the authoritative tracker. This file summarizes priorities and
 
 | Issue | Workstream | Intended agent | Status / dependency |
 | --- | --- | --- | --- |
-| [#1](https://github.com/mairesse24/ExcluDB/issues/1) | Language and Gradebot protocol | ChatGPT + owner | Ready — blocking implementation |
+| [#1](https://github.com/mairesse24/ExcluDB/issues/1) | Language and Gradebot protocol | ChatGPT + owner | Go selected; protocol verification remains open |
 | [#2](https://github.com/mairesse24/ExcluDB/issues/2) | Independent architecture/rubric audit | Grok | Ready for manual launch |
-| [#3](https://github.com/mairesse24/ExcluDB/issues/3) | Custom index and unit tests | Codex | Blocked by #1 |
-| [#4](https://github.com/mairesse24/ExcluDB/issues/4) | Basic CLI and core commands | Codex | Blocked by #1, #3 |
+| [#3](https://github.com/mairesse24/ExcluDB/issues/3) | Custom index and unit tests | Codex | Ready after documentation PR #9 merges; independent of CLI protocol |
+| [#4](https://github.com/mairesse24/ExcluDB/issues/4) | Basic CLI and core commands | Codex | Blocked by protocol/design decisions in #1 and index #3 |
 | [#5](https://github.com/mairesse24/ExcluDB/issues/5) | Append-only log/restart recovery | Codex | Blocked by #1, #3 |
 | [#6](https://github.com/mairesse24/ExcluDB/issues/6) | Remaining commands and transactions | Codex | Blocked by #4, #5 |
 | [#7](https://github.com/mairesse24/ExcluDB/issues/7) | Adversarial review and tests | Grok | After implementation PRs |
