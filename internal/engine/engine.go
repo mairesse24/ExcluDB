@@ -33,15 +33,40 @@ func New(persist PersistFunc) *Engine {
 	return &Engine{persist: persist}
 }
 
-// Set inserts or overwrites a value.
-func (e *Engine) Set(key, value string) error {
+// Replay restores a batch already validated by storage without writing it again.
+func (e *Engine) Replay(batch []Mutation) {
+	for _, m := range batch {
+		e.apply(m)
+	}
+}
+
+// SetPersistence attaches the log after startup replay.
+func (e *Engine) SetPersistence(persist PersistFunc) {
+	e.persist = persist
+}
+
+func (e *Engine) apply(m Mutation) {
+	switch m.Kind {
+	case MutationSet:
+		e.entries.Put(m.Key, m.Value)
+	case MutationDelete:
+		e.entries.Delete(m.Key)
+	}
+}
+
+func (e *Engine) commit(m Mutation) error {
 	if e.persist != nil {
-		if err := e.persist(Mutation{Kind: MutationSet, Key: key, Value: value}); err != nil {
+		if err := e.persist(m); err != nil {
 			return err
 		}
 	}
-	e.entries.Put(key, value)
+	e.apply(m)
 	return nil
+}
+
+// Set inserts or overwrites a value.
+func (e *Engine) Set(key, value string) error {
+	return e.commit(Mutation{Kind: MutationSet, Key: key, Value: value})
 }
 
 // Get returns the value and whether it exists.
@@ -60,10 +85,8 @@ func (e *Engine) Delete(key string) (bool, error) {
 	if !e.Exists(key) {
 		return false, nil
 	}
-	if e.persist != nil {
-		if err := e.persist(Mutation{Kind: MutationDelete, Key: key}); err != nil {
-			return false, err
-		}
+	if err := e.commit(Mutation{Kind: MutationDelete, Key: key}); err != nil {
+		return false, err
 	}
-	return e.entries.Delete(key), nil
+	return true, nil
 }

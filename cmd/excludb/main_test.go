@@ -12,12 +12,7 @@ import (
 )
 
 func TestCLIProcess(t *testing.T) {
-	binary := filepath.Join(t.TempDir(), "excludb")
-	buildCtx, cancelBuild := context.WithTimeout(context.Background(), time.Minute)
-	defer cancelBuild()
-	if output, err := exec.CommandContext(buildCtx, "go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
-		t.Fatalf("build executable: %v\n%s", err, output)
-	}
+	binary := buildCLI(t)
 
 	for _, tc := range []struct {
 		name  string
@@ -110,4 +105,16 @@ func TestCLIProcess(t *testing.T) {
 			t.Fatalf("EXIT status = %v, stderr = %q", err, stderr.String())
 		}
 	})
+}
+
+func buildCLI(t *testing.T) string {
+	t.Helper()
+	binary := filepath.Join(t.TempDir(), "excludb")
+	buildCtx, cancelBuild := context.WithTimeout(context.Background(), time.Minute)
+	defer cancelBuild()
+	if output, err := exec.CommandContext(buildCtx, "go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build executable: %v\n%s", err, output)
+	}
+
+	return binary
 }
