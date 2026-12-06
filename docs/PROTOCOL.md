@@ -38,9 +38,9 @@ One stdin line is one command; write replies immediately and flush buffered stdo
 - Unicode whitespace separates tokens outside quotes. A double-quoted token must start at a token boundary and end before whitespace or end of line. Quoted bytes are literal, with backslashes carrying no escape meaning. Embedded carriage returns and newlines are invalid.
 - Commands fold ASCII letters only. Keys retain their exact bytes and case. Empty keys are rejected by the core commands. Empty values are supported and can be distinguished from missing keys with EXISTS.
 - Input errors emit one of `ERR malformed command`, `ERR unknown command`, `ERR wrong number of arguments`, or `ERR empty key` on stdout. The session continues after an input error. Fatal I/O or persistence errors go to stderr and exit with a nonzero status.
-- The engine accepts an optional persistence callback for SET and successful DEL. It runs before the custom index changes or stdout acknowledges success. Issue #5 can replay into an in-memory engine state and integrate the actual log. The CLI currently uses the engine without a persistence callback, so data lasts only for the process lifetime.
+- The process replays [the append-only log](STORAGE.md) from `data.db` before accepting input. SET and successful DEL are synced before the index changes or stdout acknowledges success. Missing DEL leaves the log untouched.
 
-Issue #5 then implements the append-only log and restart recovery using the accepted architecture. Issue #6 extends commands; include LPOP and read-your-writes. Keep the final release blocked until actual persistence, feature, CI and Gradebot verification finish.
+The final release still requires the remaining features, CI, and Gradebot verification.
 
 ## Build and grader invocation
 

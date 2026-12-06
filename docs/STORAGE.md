@@ -1,0 +1,38 @@
+# ExcluDB storage format v1
+
+The CLI opens or creates `data.db` in its working directory before reading commands. One process owns the file for the session. The log has no interprocess locking. Use a separate working directory for each database.
+
+## Frame layout
+
+All integers are unsigned big-endian. A file is a sequence of frames, with no global header. An empty file represents an empty database.
+
+| Field | Bytes | Meaning |
+| --- | ---: | --- |
+| Magic | 4 | ASCII `EXDB` |
+| Version | 1 | `1` |
+| Payload length | 4 | Payload byte count, up to 16 MiB |
+| Header CRC | 4 | IEEE CRC32 of the preceding 9 bytes |
+| Payload | Variable | Mutation count and mutations described below |
+| Frame CRC | 4 | IEEE CRC32 of the entire 13-byte header followed by the payload |
+
+The maximum complete frame is 16,777,233 bytes. The header checksum protects the length before recovery uses it to allocate or decide a frame was interrupted.
+
+The payload begins with a four-byte mutation count (1–65,536). For each mutation, in order:
+
+| Field | Bytes | Meaning |
+| --- | ---: | --- |
+| Tag | 1 | `1` for string SET, `2` for DEL |
+| Key length | 4 | Number of key bytes, greater than zero |
+| Value length | 4 | Number of value bytes, zero for DEL |
+| Key | Variable | Raw key bytes |
+| Value | Variable | Raw value bytes, including an empty SET value |
+
+The payload must end at the last mutation's final byte. Version 1 accepts only these tags. A later change can add tags for typed values and absolute expiry deadlines, or use a new frame version if the encoding changes. A batch already provides the frame boundary for a future atomic commit. The current CLI writes one mutation per frame.
+
+## Durability and recovery
+
+SET and successful DEL append a complete frame and sync the file before updating the index and replying. A missing DEL leaves the file untouched. A write, short write, or sync failure ends the session without acknowledging or publishing that mutation in the index. An uncertain failure can leave a complete frame behind, which will be replayed if valid on restart. The process does not automatically retry such a write.
+
+Replay verifies the header, complete frame checksum, and all mutations before it passes a batch to the engine. Batches replay in order and later writes win. A structurally recognizable incomplete tail is truncated to the last valid frame boundary and that repair is synced before input is accepted. Invalid complete headers or frames, unsupported versions, and malformed batches are fatal and are preserved on disk for diagnosis. Startup failures produce diagnostics on stderr.
+
+The process syncs the file, including its contents after a repair. It does not sync the parent directory after initial creation, so a crash or power loss can lose a newly created directory entry even if the first write was acknowledged. Process-restart tests exercise kill and replay, not machine power loss.

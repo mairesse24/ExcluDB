@@ -37,14 +37,10 @@ A logical entry needs a key, type tag (string/hash/list), value, and optional ab
 
 ## Persistence
 
-- `data.db` is an append-only write-ahead/event log, *not* a snapshot overwritten per change.
-- Choose a record format that safely distinguishes fields, escapes special characters, and detects/truncates or ignores incomplete trailing records.
-- On startup: create/open the file, parse complete records sequentially, apply mutations in order, and restore the latest visible state.
-- Persist absolute expiration timestamps so TTL is not reset by a restart.
-- Make every successful durable write visible on restart. Define flush/fsync policy and failure behavior in tests.
-- For transactions, buffer provisional operations until COMMIT. Commit must be represented atomically for replay (e.g. a length-checked batch record or explicit begin/end boundaries with recovery discarding incomplete batches); never leak uncommitted changes into the durable state.
-
-**Proposed for owner acceptance (#1/#5):** versioned, bounded length-prefixed records containing typed mutations or atomic batches, with CRC32 for corruption detection. Append and sync before updating the committed index or reporting success; treat uncertain write/sync failures as fatal rather than retrying or continuing. Replay complete valid records, truncate only an incomplete trailing frame to the last valid offset before appending, and fail on checksum/format corruption. Staged reads must see their own writes; clone mutable values and stage deletions in a custom-index overlay, then sync a single batch at COMMIT before publishing. ABORT discards the overlay. No partial replay of an incomplete batch.
+- `data.db` is an append-only write-ahead log. The [storage format](STORAGE.md) documents versioned, bounded frame encoding and CRC32 validation.
+- At startup the process replays complete validated batches and syncs any truncation of an incomplete trailing frame. Corruption and uncertain I/O failures are fatal.
+- SET and successful DEL sync the log before updating the custom index or reporting success.
+- The planned transaction design stages writes in memory, including cloned mutable values and deletion markers, and appends one atomic batch at commit. Reads see staged writes and ABORT discards the overlay. A future encoding must store absolute expiration deadlines so they survive restart.
 
 ## Commands
 
