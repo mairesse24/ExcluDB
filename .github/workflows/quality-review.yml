@@ -42,7 +42,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          PR: ${{ github.event.workflow_run.pull_requests[0].number || inputs.pr }}
+          CI_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
           REVIEW_MODEL: ${{ vars.REVIEW_MODEL || 'grok-4.7' }}
         run: |
           python3 - <<'PY'
@@ -53,7 +55,8 @@ jobs:
           if not pr and os.environ.get("CI_BRANCH"):
               candidates = json.loads(gh("pr", "list", "-R", repo, "--base", "main", "--head", os.environ["CI_BRANCH"], "--state", "open", "--json", "number"))
               if len(candidates) != 1:
-                  raise SystemExit("No unique open feature PR; skipping review.")
+                  print("No unique open feature PR; skipping review.")
+                  raise SystemExit(0)
               pr = str(candidates[0]["number"])
           assert re.fullmatch(r"[1-9][0-9]*", pr)
           info = json.loads(gh("api", f"repos/{repo}/pulls/{pr}"))
