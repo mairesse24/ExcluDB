@@ -63,7 +63,7 @@ One stdin line is one command; write replies immediately and flush buffered stdo
 - ABORT discards the staged view. EXIT and EOF also discard it. BEGIN, COMMIT and ABORT each take no arguments and return `OK` on success. Nested BEGIN emits `ERR transaction already active`. COMMIT or ABORT without a transaction emits `ERR no active transaction`.
 - Expiry continues during the transaction. A deadline that expires in the staged view hides the older committed value until ABORT or COMMIT. ABORT restores visibility only for committed values whose own deadlines are still live.
 
-The final release still requires independent testing and Gradebot verification.
+Independent review and the official Gradebot run are complete on main commit `96beddb`. The measured score was **99.5/100** ([verification log](https://github.com/mairesse24/ExcluDB/actions/runs/47655118969/job/146099676956)); every non-Quality check passed. The final screenshot and submission tag remain outstanding.
 
 ## Build and grader invocation
 
@@ -78,4 +78,4 @@ Run from the repository root with the appropriate downloaded platform binary; ve
 
 ## Still open
 
-Confirm course-specific syntax and any exact errors, the distributed Gradebot binary's subcommand, and behavior not covered by public evaluators (wrong types, TTL rounding/overwrite semantics, list edge cases, transaction nesting, whitespace). Make reasonable documented defaults only after owner acceptance. No Gradebot score is claimed; no submission or paid workflow has been triggered.
+The distributed v1.3.0 binary confirms `project-1`. The documented conventions govern behavior outside the public evaluators (wrong types, TTL rounding/overwrite semantics, list edge cases, transaction nesting, whitespace). Course-specific unpublished requirements remain unverified. The official verification run declined submission.
