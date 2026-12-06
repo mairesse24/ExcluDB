@@ -20,7 +20,7 @@ Closes #
 
 -
 
-## Agent handoff
+## Development handoff
 
-Agent:
+Contributor:
 Next owner/action:
