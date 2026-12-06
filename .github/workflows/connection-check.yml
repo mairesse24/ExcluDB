@@ -7,7 +7,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   implementation-provider:
-    if: github.repository == 'mairesse24/ExcluDB' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    if: vars.ENABLE_PAID_IMPLEMENTATION == 'true' && github.repository == 'mairesse24/ExcluDB' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
