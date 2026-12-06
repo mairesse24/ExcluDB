@@ -28,7 +28,7 @@
 
 ## Collaboration
 
-GitHub issues and pull requests are the authoritative task records. Contributors should read `AGENTS.md` and their assigned issue before making changes.
+GitHub issues and pull requests are the authoritative task records. Contributors should read `AGENTS.md` and their assigned issue before making changes. See [automated implementation and review](docs/coordination/AUTOMATION.md) for approved task triggers, CI checks and review handoffs.
 
 ## References
 
