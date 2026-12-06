@@ -1,0 +1,53 @@
+name: Official Gradebot verification
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: >-
+      github.repository == 'mairesse24/ExcluDB' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner &&
+      github.event.pull_request.head.ref == 'test/8-final-gradebot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out exact main revision under review
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Verify final source
+        run: |
+          git rev-parse HEAD
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -count=1 ./...
+          go test -count=1 -race ./...
+          mkdir -p bin
+          go build -o bin/excludb ./cmd/excludb
+      - name: Download and verify official Gradebot release
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/gradebot"
+          cd "$RUNNER_TEMP/gradebot"
+          curl --fail --location --max-time 120 --proto '=https' \
+            https://github.com/jh125486/CSCE4350_gradebot/releases/download/v1.3.0/gradebot_Linux_x86_64.tar.gz \
+            -o gradebot.tar.gz
+          printf '%s  %s\n' '46c3924bbe9344262c6a03d73ef0f6826f6b9f4953527c18fd82caf303fbc0e1' gradebot.tar.gz | sha256sum --check
+          tar -xzf gradebot.tar.gz
+          test -x ./gradebot
+          ./gradebot project-1 --help
+      - name: Run official Gradebot (decline submission)
+        shell: bash
+        run: |
+          set -o pipefail
+          printf 'n\n' | timeout 10m "$RUNNER_TEMP/gradebot/gradebot" project-1 --dir "$GITHUB_WORKSPACE" --run "./bin/excludb" | tee "$RUNNER_TEMP/gradebot.log"
