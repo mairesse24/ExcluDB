@@ -34,12 +34,33 @@ func (v Entry) clone() Entry {
 }
 
 func (e *Engine) lookup(key string, now int64) (Entry, bool) {
+	if e.txn != nil {
+		if m, staged := e.txn.changes.Get(key); staged {
+			if m.Kind == MutationDelete {
+				return Entry{}, false
+			}
+			v := mutationEntry(m)
+			if v.expired(now) {
+				// Retain a tombstone so a replaced committed value cannot reappear.
+				e.txn.changes.Put(key, Mutation{Kind: MutationDelete, Key: key})
+				return Entry{}, false
+			}
+			return v, true
+		}
+		if e.txn.cleared {
+			return Entry{}, false
+		}
+	}
 	v, found := e.entries.Get(key)
-	if found && v.Deadline != 0 && v.Deadline <= now {
+	if found && v.expired(now) {
 		e.entries.Delete(key)
 		return Entry{}, false
 	}
 	return v, found
+}
+
+func (v Entry) expired(now int64) bool {
+	return v.Deadline != 0 && v.Deadline <= now
 }
 
 func (e *Engine) lookupKind(key string, kind EntryKind) (Entry, bool, error) {

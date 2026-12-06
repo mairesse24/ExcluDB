@@ -35,7 +35,7 @@ func (e *Engine) SetMany(pairs []Pair) error {
 // Range returns keys in bytewise order. An empty endpoint has no bound.
 func (e *Engine) Range(start, end string) []string {
 	now := e.now().UnixNano()
-	keys := slices.DeleteFunc(e.entries.Keys(), func(key string) bool {
+	keys := slices.DeleteFunc(e.visibleKeys(), func(key string) bool {
 		_, live := e.lookup(key, now)
 		return !live || (start != "" && key < start) || (end != "" && key > end)
 	})

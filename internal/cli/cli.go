@@ -16,6 +16,7 @@ import (
 // Run reads commands and flushes each response before reading the next line.
 // EOF and EXIT end the session. I/O and persistence errors are fatal.
 func Run(input io.Reader, output io.Writer, db *engine.Engine) error {
+	defer func() { _ = db.Abort() }()
 	in := bufio.NewReader(input)
 	out := bufio.NewWriter(output)
 	for {
@@ -66,7 +67,7 @@ func execute(db *engine.Engine, tokens []string) (reply string, exit bool, err e
 		validArity = n == 1
 	case "HSET", "LRANGE":
 		validArity = n == 3
-	case "EXIT", "FLUSHDB":
+	case "EXIT", "FLUSHDB", "BEGIN", "COMMIT", "ABORT":
 		validArity = n == 0
 	case "MSET":
 		validArity = n >= 2 && n%2 == 0
@@ -83,6 +84,10 @@ func execute(db *engine.Engine, tokens []string) (reply string, exit bool, err e
 	}
 	reply, err = executeCommand(db, command, tokens[1:])
 	switch {
+	case errors.Is(err, engine.ErrTransactionActive):
+		return "ERR transaction already active", false, nil
+	case errors.Is(err, engine.ErrNoTransaction):
+		return "ERR no active transaction", false, nil
 	case errors.Is(err, engine.ErrWrongType):
 		return "ERR wrong type", false, nil
 	case errors.Is(err, errInvalidNumber):
@@ -106,6 +111,12 @@ func executeCommand(db *engine.Engine, command string, args []string) (string, e
 	switch command {
 	case "FLUSHDB":
 		return "OK", db.Flush()
+	case "BEGIN":
+		return "OK", db.Begin()
+	case "COMMIT":
+		return "OK", db.Commit()
+	case "ABORT":
+		return "OK", db.Abort()
 	case "RANGE":
 		keys := db.Range(args[0], args[1])
 		return strings.Join(append(keys, "END"), "\n"), nil
