@@ -60,10 +60,12 @@ func execute(db *engine.Engine, tokens []string) (reply string, exit bool, err e
 	n := len(tokens) - 1
 	var validArity bool
 	switch command {
-	case "SET", "RANGE":
+	case "SET", "RANGE", "EXPIRE", "HGET", "LPUSH", "RPUSH":
 		validArity = n == 2
-	case "GET", "DEL", "EXISTS", "INCR", "DECR":
+	case "GET", "DEL", "EXISTS", "INCR", "DECR", "TTL", "HGETALL", "LPOP":
 		validArity = n == 1
+	case "HSET", "LRANGE":
+		validArity = n == 3
 	case "EXIT", "FLUSHDB":
 		validArity = n == 0
 	case "MSET":
@@ -81,6 +83,10 @@ func execute(db *engine.Engine, tokens []string) (reply string, exit bool, err e
 	}
 	reply, err = executeCommand(db, command, tokens[1:])
 	switch {
+	case errors.Is(err, engine.ErrWrongType):
+		return "ERR wrong type", false, nil
+	case errors.Is(err, errInvalidNumber):
+		return "ERR invalid integer argument", false, nil
 	case errors.Is(err, engine.ErrEmptyKey):
 		return "ERR empty key", false, nil
 	case errors.Is(err, engine.ErrNotInteger):
@@ -115,7 +121,10 @@ func executeCommand(db *engine.Engine, command string, args []string) (string, e
 			if key == "" {
 				return "", engine.ErrEmptyKey
 			}
-			value, found := db.Get(key)
+			value, found, err := db.Get(key)
+			if err != nil {
+				return "", err
+			}
 			if !found {
 				value = "nil"
 			}
@@ -132,8 +141,8 @@ func executeCommand(db *engine.Engine, command string, args []string) (string, e
 	case "SET":
 		return "OK", db.Set(key, args[1])
 	case "GET":
-		value, _ := db.Get(key)
-		return value, nil
+		value, _, err := db.Get(key)
+		return value, err
 	case "DEL":
 		deleted, err := db.Delete(key)
 		return flagReply(deleted), err
@@ -142,9 +151,11 @@ func executeCommand(db *engine.Engine, command string, args []string) (string, e
 	case "INCR":
 		n, err := db.Adjust(key, 1)
 		return strconv.FormatInt(n, 10), err
-	default: // DECR
+	case "DECR":
 		n, err := db.Adjust(key, -1)
 		return strconv.FormatInt(n, 10), err
+	default:
+		return executeTyped(db, command, key, args[1:])
 	}
 }
 

@@ -21,13 +21,23 @@ The payload begins with a four-byte mutation count (1–65,536). For each mutati
 
 | Field | Bytes | Meaning |
 | --- | ---: | --- |
-| Tag | 1 | `1` for string SET, `2` for DEL, `3` for clear |
-| Key length | 4 | Number of key bytes, positive for SET and DEL and zero for clear |
+| Tag | 1 | `1` for string SET, `2` for DEL, `3` for clear, `4` for a typed snapshot |
+| Key length | 4 | Number of key bytes, positive for SET, DEL, and typed snapshots, and zero for clear |
 | Value length | 4 | Number of value bytes, zero for DEL and clear |
 | Key | Variable | Raw key bytes |
 | Value | Variable | Raw value bytes, including an empty SET value |
 
-The payload must end at the last mutation's final byte. Phase A adds tag 3 with zero key and value lengths. The frame version and existing SET and DEL encoding remain unchanged, so this release reads historical v1 logs. Older releases reject frames containing tag 3. A later change can add tags for typed values and absolute expiry deadlines, or use a new frame version if the encoding changes. A batch provides the frame boundary for an atomic commit.
+The payload must end at the last mutation's final byte. The original version 1 SET, DEL, and clear layouts remain readable. Older releases reject tag 4.
+
+A tag 4 value contains a one-byte kind (`1` string, `2` hash, `3` list), then eight bytes for the signed big-endian absolute Unix nanosecond deadline. Zero means no deadline. Negative deadlines are invalid. The remaining bytes are:
+
+| Kind | Data |
+| --- | --- |
+| String | Raw string bytes, including empty |
+| Hash | Four-byte positive field count, followed by length-prefixed field and value strings in strictly increasing bytewise field order |
+| List | Four-byte positive item count, followed by length-prefixed item strings in list order |
+
+Each length-prefixed string begins with a four-byte length in bytes. Typed values must consume the record exactly. Decoding checks counts against available bytes before allocating. Updating a collection writes its complete new snapshot, so write cost and log growth scale with collection size. A pop removing the final item writes DEL. The existing frame limit also bounds each snapshot.
 
 ## Durability and recovery
 

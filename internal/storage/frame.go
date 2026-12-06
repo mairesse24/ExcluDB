@@ -20,9 +20,10 @@ const (
 	maxPayload     = 16 << 20
 	maxMutations   = 1 << 16
 
-	tagSet    = 1
-	tagDelete = 2
-	tagClear  = 3
+	tagSet      = 1
+	tagDelete   = 2
+	tagClear    = 3
+	tagPutEntry = 4
 )
 
 func encodeFrame(batch []engine.Mutation) ([]byte, error) {
@@ -34,6 +35,10 @@ func encodeFrame(batch []engine.Mutation) ([]byte, error) {
 	}
 	size := uint64(countSize)
 	for _, m := range batch {
+		valueSize := uint64(len(m.Value))
+		if m.Kind != engine.MutationPutEntry && m.Entry != nil {
+			return nil, errInvalidEntry
+		}
 		switch m.Kind {
 		case engine.MutationSet, engine.MutationDelete:
 			if m.Key == "" {
@@ -46,10 +51,19 @@ func encodeFrame(batch []engine.Mutation) ([]byte, error) {
 			if m.Key != "" || m.Value != "" {
 				return nil, errors.New("clear contains a key or value")
 			}
+		case engine.MutationPutEntry:
+			if m.Key == "" || m.Value != "" {
+				return nil, errInvalidEntry
+			}
+			var err error
+			valueSize, err = entrySize(m.Entry)
+			if err != nil {
+				return nil, err
+			}
 		default:
 			return nil, fmt.Errorf("invalid mutation kind %d", m.Kind)
 		}
-		size += mutationHeader + uint64(len(m.Key)) + uint64(len(m.Value))
+		size += mutationHeader + uint64(len(m.Key)) + valueSize
 		if size > maxPayload {
 			return nil, engine.ErrBatchTooLarge
 		}
@@ -68,12 +82,21 @@ func encodeFrame(batch []engine.Mutation) ([]byte, error) {
 			tag = tagDelete
 		case engine.MutationClear:
 			tag = tagClear
+		case engine.MutationPutEntry:
+			tag = tagPutEntry
 		}
 		frame = append(frame, tag)
 		frame = binary.BigEndian.AppendUint32(frame, uint32(len(m.Key)))
-		frame = binary.BigEndian.AppendUint32(frame, uint32(len(m.Value)))
+		valueLengthOffset := len(frame)
+		frame = binary.BigEndian.AppendUint32(frame, 0)
 		frame = append(frame, m.Key...)
-		frame = append(frame, m.Value...)
+		valueStart := len(frame)
+		if m.Entry != nil {
+			frame = appendEntry(frame, m.Entry)
+		} else {
+			frame = append(frame, m.Value...)
+		}
+		binary.BigEndian.PutUint32(frame[valueLengthOffset:], uint32(len(frame)-valueStart))
 	}
 	return binary.BigEndian.AppendUint32(frame, crc32.ChecksumIEEE(frame)), nil
 }
@@ -115,13 +138,13 @@ func decodeBatch(payload []byte) ([]engine.Mutation, error) {
 			return nil, errors.New("invalid key or value length")
 		}
 
-		var kind engine.MutationKind
+		m := engine.Mutation{Key: string(payload[:keySize])}
 		switch tag {
 		case tagSet:
 			if keySize == 0 {
 				return nil, errors.New("empty mutation key")
 			}
-			kind = engine.MutationSet
+			m.Kind = engine.MutationSet
 		case tagDelete:
 			if keySize == 0 {
 				return nil, errors.New("empty mutation key")
@@ -129,19 +152,32 @@ func decodeBatch(payload []byte) ([]engine.Mutation, error) {
 			if valueSize != 0 {
 				return nil, errors.New("deletion contains a value")
 			}
-			kind = engine.MutationDelete
+			m.Kind = engine.MutationDelete
 		case tagClear:
 			if keySize != 0 || valueSize != 0 {
 				return nil, errors.New("clear contains a key or value")
 			}
-			kind = engine.MutationClear
+			m.Kind = engine.MutationClear
+		case tagPutEntry:
+			if keySize == 0 {
+				return nil, errInvalidEntry
+			}
+			m.Kind = engine.MutationPutEntry
 		default:
 			return nil, fmt.Errorf("invalid mutation tag %d", tag)
 		}
 		end := int(keySize) + int(valueSize)
-		batch = append(batch, engine.Mutation{
-			Kind: kind, Key: string(payload[:keySize]), Value: string(payload[keySize:end]),
-		})
+		value := payload[keySize:end]
+		if m.Kind == engine.MutationPutEntry {
+			var err error
+			m.Entry, err = decodeEntry(value)
+			if err != nil {
+				return nil, err
+			}
+		} else {
+			m.Value = string(value)
+		}
+		batch = append(batch, m)
 		payload = payload[end:]
 	}
 	if len(payload) != 0 {

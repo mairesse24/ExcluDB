@@ -34,8 +34,10 @@ func (e *Engine) SetMany(pairs []Pair) error {
 
 // Range returns keys in bytewise order. An empty endpoint has no bound.
 func (e *Engine) Range(start, end string) []string {
+	now := e.now().UnixNano()
 	keys := slices.DeleteFunc(e.entries.Keys(), func(key string) bool {
-		return (start != "" && key < start) || (end != "" && key > end)
+		_, live := e.lookup(key, now)
+		return !live || (start != "" && key < start) || (end != "" && key > end)
 	})
 	slices.Sort(keys)
 	return keys
@@ -44,7 +46,12 @@ func (e *Engine) Range(start, end string) []string {
 // Adjust adds delta to a signed decimal string, starting at zero if absent.
 func (e *Engine) Adjust(key string, delta int64) (int64, error) {
 	var current int64
-	if value, found := e.Get(key); found {
+	entry, found, err := e.lookupKind(key, StringKind)
+	if err != nil {
+		return 0, err
+	}
+	if found {
+		value := entry.Text
 		digits := value
 		if strings.HasPrefix(digits, "+") || strings.HasPrefix(digits, "-") {
 			digits = digits[1:]
@@ -63,7 +70,9 @@ func (e *Engine) Adjust(key string, delta int64) (int64, error) {
 		return 0, ErrIntegerOverflow
 	}
 	next := current + delta
-	if err := e.Set(key, strconv.FormatInt(next, 10)); err != nil {
+	entry.Kind = StringKind
+	entry.Text = strconv.FormatInt(next, 10)
+	if err := e.putEntry(key, entry); err != nil {
 		return 0, err
 	}
 	return next, nil

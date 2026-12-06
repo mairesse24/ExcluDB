@@ -22,7 +22,7 @@ func TestRunStopsOnPersistenceError(t *testing.T) {
 	if !errors.Is(err, failure) || stdout.String() != "OK\n" {
 		t.Fatalf("Run = %v with stdout %q, want persistence error and SET reply only", err, stdout.String())
 	}
-	if value, found := db.Get("key"); !found || value != "old" || db.Exists("other") {
+	if value, found, _ := db.Get("key"); !found || value != "old" || db.Exists("other") {
 		t.Fatal("failed deletion or subsequent command changed the index")
 	}
 }

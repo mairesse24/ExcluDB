@@ -33,14 +33,14 @@ STDIN -> command parser -> command dispatcher -> database engine -> STDOUT
 
 Implemented in PR #10: **separate-chaining hash table**, written from scratch: array of buckets, linked nodes, custom hash function, collision handling, update, delete, resize. Do not use built-in maps as the database index. An ordered scan of live keys (with sorting) is a simple first implementation of `RANGE`; benchmark before designing a secondary ordered structure.
 
-A logical entry needs a key, type tag (string/hash/list), value, and optional absolute expiration deadline. Validate type mismatches according to the authoritative assignment specification.
+The custom index stores string, hash, and list entries with optional absolute expiration deadlines. Hash fields use sorted slices and list items use ordered slices. Validate type mismatches according to the authoritative assignment specification.
 
 ## Persistence
 
 - `data.db` is an append-only write-ahead log. The [storage format](STORAGE.md) documents versioned, bounded frame encoding and CRC32 validation.
 - At startup the process replays complete validated batches and syncs any truncation of an incomplete trailing frame. Corruption and uncertain I/O failures are fatal.
 - Each mutation or batch, including a clear marker, syncs the log before updating the custom index or reporting success.
-- The planned transaction design stages writes in memory, including cloned mutable values and deletion markers, and appends one atomic batch at commit. Reads see staged writes and ABORT discards the overlay. A future encoding must store absolute expiration deadlines so they survive restart.
+- The planned transaction design stages writes in memory, including cloned mutable values and deletion markers, and appends one atomic batch at commit. Reads see staged writes and ABORT discards the overlay. Typed snapshots persist absolute expiration deadlines so they survive restart.
 
 ## Commands
 
