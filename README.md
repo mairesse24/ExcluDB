@@ -4,7 +4,11 @@
 
 > Status: The CLI supports SET, GET, DEL, EXISTS, EXIT, MSET, MGET, RANGE, INCR, DECR, FLUSHDB, EXPIRE, TTL, hash and list commands, and BEGIN, COMMIT, and ABORT using the custom in-memory index. Mutations persist in `data.db`, which replays on startup. See the [storage format and recovery rules](docs/STORAGE.md).
 
-**Verified baseline:** Official Gradebot v1.3.0 (`project-1`) awarded **99.5/100** on main commit `96beddb`: every non-Quality check passed and Quality awarded 4.5/5. [Actual verification log](https://github.com/mairesse24/ExcluDB/actions/runs/47655118969/job/146099676956). Final screenshot, tag, and submission remain owner-controlled.
+## Testing — Gradebot score
+
+**99.5/100** — Official Gradebot v1.3.0 (`project-1`). All functional checks passed, with 4.5/5 for code quality.
+
+![Official Gradebot results — 99.5 out of 100](gradebot_screenshot.png)
 
 ## Goals
 
