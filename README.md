@@ -17,18 +17,18 @@
 
 | Document | Purpose |
 | --- | --- |
-| [Agent instructions](AGENTS.md) | Rules for Codex, Grok, and other contributors |
+| [Development guidelines](AGENTS.md) | Repository conventions for contributors |
 | [Architecture](docs/ARCHITECTURE.md) | Components, storage, index, failure cases |
 | [Requirements](docs/REQUIREMENTS.md) | Assignment feature checklist and uncertainties |
 | [Roadmap](docs/ROADMAP.md) | Development order |
 | [Task queue](docs/coordination/TASKS.md) | Roles and issue-linked assignments |
-| [Handoff log](docs/coordination/HANDOFF.md) | Cross-agent progress and blockers |
+| [Handoff log](docs/coordination/HANDOFF.md) | Cross-team progress and blockers |
 | [Design decisions](docs/DECISIONS.md) | Pending and accepted choices |
 | [Testing](docs/TESTING.md) | Test strategy and Gradebot checks |
 
 ## Collaboration
 
-GitHub issues and pull requests are the authoritative task records. Agents should read `AGENTS.md` and their assigned issue before touching code. **No agent is automatically launched by a GitHub issue**: the project owner must open a Codex or Grok session with its issue link and repository access.
+GitHub issues and pull requests are the authoritative task records. Contributors should read `AGENTS.md` and their assigned issue before making changes.
 
 ## References
 
@@ -37,4 +37,4 @@ GitHub issues and pull requests are the authoritative task records. Agents shoul
 
 ## Getting started
 
-Go is the approved implementation language. Use a Go module named `github.com/mairesse24/ExcluDB` and standard-library tooling. Planned commands (available only after implementation): `go test ./...`, `go vet ./...`, `go build -o bin/excludb ./cmd/excludb`, and `go run ./cmd/excludb`. Exact Gradebot output conventions and suite name remain under verification. The first Codex task is [#3](https://github.com/mairesse24/ExcluDB/issues/3).
+Go is the approved implementation language. Use a Go module named `github.com/mairesse24/ExcluDB` and standard-library tooling. Planned commands (available only after implementation): `go test ./...`, `go vet ./...`, `go build -o bin/excludb ./cmd/excludb`, and `go run ./cmd/excludb`. Exact Gradebot output conventions and suite name remain under verification. The first implementation task is [#3](https://github.com/mairesse24/ExcluDB/issues/3).
