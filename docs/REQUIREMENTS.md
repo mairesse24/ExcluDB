@@ -1,6 +1,6 @@
 # Assignment Requirements Checklist
 
-Source: course description provided by the project owner. **Exact protocol details, output strings and errors are not yet independently verified against Gradebot**; keep tests aligned with the official rubric.
+Source: course description provided by the project owner. Public Gradebot source has been inspected; see [protocol contract](PROTOCOL.md) for verified assertions and proposed conventions. Unpublished assignment details and actual binary execution remain unverified.
 
 ## Command coverage
 
@@ -13,7 +13,7 @@ Source: course description provided by the project owner. **Exact protocol detai
 | Ordered lookup | RANGE | Not started |
 | Transactions | BEGIN, COMMIT, ABORT | Not started |
 | Hashes | HSET, HGET, HGETALL | Not started |
-| Lists | LPUSH, RPUSH, LRANGE | Not started |
+| Lists | LPUSH, RPUSH, LRANGE, LPOP | Not started |
 | Counters | INCR, DECR | Not started |
 | Reset | FLUSHDB | Not started |
 
@@ -22,7 +22,7 @@ Source: course description provided by the project owner. **Exact protocol detai
 - [ ] Accept commands from stdin, write protocol output to stdout, exit without manual interaction.
 - [ ] Make all successful writes immediately durable to an append-only `data.db`, **except staged transactions prior to COMMIT**.
 - [ ] Reconstruct state from the log on startup; last write wins.
-- [ ] Implement the database's in-memory index without built-in dictionaries/maps.
+- [x] Implement the database's in-memory index without built-in dictionaries/maps.
 - [ ] Organize code into modules; write clear comments and handle errors.
 - [ ] Include internal automated tests and lint/format checks.
 - [ ] Run CI in GitHub Actions.
@@ -44,4 +44,4 @@ Do **not** guess these details and bake guesses into the final implementation. D
 
 ## Implementation decision
 
-Go is approved by the owner. The index task #3 is independent of unresolved command output conventions; CLI implementation remains gated on protocol verification.
+Go is approved by the owner. The custom index task #3 is merged; CLI implementation remains gated on acceptance of the protocol plan and any course-specific requirements.

@@ -9,7 +9,7 @@ GitHub issues and pull requests are the authoritative task records. The current 
 3. Implement only the ready assigned task; run real formatting, vet and tests, then post results and branch/PR in GitHub. Do not merge.
 4. Read independent review findings directly in the relevant PR and address reproducible issues on the existing branch. The owner decides on merges.
 
-PR #10 is awaiting review for issue #3. Do not restart issue #3; issue #4 remains blocked until #1 and #3 are resolved.
+PR #10 is merged; issue #3 is complete. Do not restart #3. Issue #4 is next after the owner accepts the protocol/design plan in #1; paid implementation remains disabled.
 
 ## Automated independent review
 

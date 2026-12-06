@@ -31,7 +31,7 @@ STDIN -> command parser -> command dispatcher -> database engine -> STDOUT
 
 ## Custom index
 
-Selected initial design: **separate-chaining hash table**, written from scratch: array of buckets, linked nodes, custom hash function, collision handling, update, delete, resize. Do not use built-in maps as the database index. An ordered scan of live keys (with sorting) is a simple first implementation of `RANGE`; benchmark before designing a secondary ordered structure.
+Implemented in PR #10: **separate-chaining hash table**, written from scratch: array of buckets, linked nodes, custom hash function, collision handling, update, delete, resize. Do not use built-in maps as the database index. An ordered scan of live keys (with sorting) is a simple first implementation of `RANGE`; benchmark before designing a secondary ordered structure.
 
 A logical entry needs a key, type tag (string/hash/list), value, and optional absolute expiration deadline. Validate type mismatches according to the authoritative assignment specification.
 
@@ -44,13 +44,13 @@ A logical entry needs a key, type tag (string/hash/list), value, and optional ab
 - Make every successful durable write visible on restart. Define flush/fsync policy and failure behavior in tests.
 - For transactions, buffer provisional operations until COMMIT. Commit must be represented atomically for replay (e.g. a length-checked batch record or explicit begin/end boundaries with recovery discarding incomplete batches); never leak uncommitted changes into the durable state.
 
-**Open decision:** precise record framing, checksum/fsync strategy and exact transaction read semantics. Resolve before implementing storage/transactions.
+**Proposed for owner acceptance (#1/#5):** versioned, bounded length-prefixed records containing typed mutations or atomic batches, with CRC32 for corruption detection. Append and sync before updating the committed index or reporting success; treat uncertain write/sync failures as fatal rather than retrying or continuing. Replay complete valid records, truncate only an incomplete trailing frame to the last valid offset before appending, and fail on checksum/format corruption. Staged reads must see their own writes; clone mutable values and stage deletions in a custom-index overlay, then sync a single batch at COMMIT before publishing. ABORT discards the overlay. No partial replay of an incomplete batch.
 
 ## Commands
 
-Required set, subject to the precise course rubric: SET, GET, EXIT, DEL, EXISTS, MSET, MGET, EXPIRE, TTL, RANGE, BEGIN, COMMIT, ABORT, HSET, HGET, HGETALL, LPUSH, RPUSH, LRANGE, INCR, DECR, FLUSHDB.
+Required set, subject to the precise course rubric: SET, GET, EXIT, DEL, EXISTS, MSET, MGET, EXPIRE, TTL, RANGE, BEGIN, COMMIT, ABORT, HSET, HGET, HGETALL, LPUSH, RPUSH, LRANGE, LPOP, INCR, DECR, FLUSHDB.
 
-The command parser needs consistent tokenization, arity validation, response formatting, and error handling. The exact input/output protocol needs separate verification against the course assignment and Gradebot.
+The command parser needs consistent tokenization, arity validation, response formatting, and error handling. See [protocol contract](PROTOCOL.md) for verified public Gradebot assertions and proposed conventions; course-only rules remain unconfirmed.
 
 ## Failure modes to test
 
