@@ -11,3 +11,7 @@ If review finds defects, use the existing branch/PR and address the exact findin
 Required repository Actions secrets: OPENAI_API_KEY, XAI_API_KEY. Never commit or print keys. API usage is billed separately, and the review receives the public repo diff and guidelines. Configure provider spending limits; the workflow caps the diff at 100 KB for review, output at 2,500 tokens, patch at 150 KB, job timeouts, and one review per revision. A provider failure is a failed workflow, not a passed review. Set optional repository variable REVIEW_MODEL to an available xAI model if needed.
 
 No changes to assignment requirements or release/tag process. Gradebot still requires actual verification.
+
+## Live connection verification
+
+After merging the workflow PR, go to Actions > Connection check > Run workflow on `main`. This owner-only manual smoke test runs one tiny Codex task in read-only mode and one bounded xAI request in independent jobs. Neither job writes repository content or creates issues/PRs. Each job must return CONNECTED; check actual run results. Provider requests may incur small charges. Never paste a secret in an issue or log. If the connection check passes, use Quality review with PR #10 to verify the full review handoff; do not restart issue #3.
