@@ -32,7 +32,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       startsWith(github.event.workflow_run.head_branch, 'feat/')))
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: write
@@ -48,7 +48,7 @@ jobs:
           REVIEW_MODEL: ${{ vars.REVIEW_MODEL || 'grok-4.7' }}
         run: |
           python3 - <<'PY'
-          import json, os, re, subprocess, urllib.request
+          import json, os, re, subprocess, urllib.error, urllib.request
           pr, repo = os.environ["PR"], os.environ["REPO"]
           def gh(*args):
               return subprocess.check_output(["gh", *args], text=True)
@@ -91,8 +91,20 @@ jobs:
               "store": False
           }
           request = urllib.request.Request("https://api.x.ai/v1/responses", data=json.dumps(payload).encode(), headers={"Authorization":"Bearer "+os.environ["XAI_API_KEY"],"Content-Type":"application/json"})
-          with urllib.request.urlopen(request, timeout=300) as response:
-              result = json.load(response)
+          api_timeout = 600
+          try:
+              with urllib.request.urlopen(request, timeout=api_timeout) as response:
+                  result = json.load(response)
+          except TimeoutError:
+              raise SystemExit(f"Grok API read/connect timed out (socket timeout {api_timeout}s). No automatic retry; check xAI usage before manually retrying.") from None
+          except urllib.error.HTTPError as exc:
+              raise SystemExit(f"Grok API returned HTTP {exc.code}. Check model access, credentials, quota or service status before retrying.") from None
+          except urllib.error.URLError as exc:
+              if isinstance(exc.reason, TimeoutError):
+                  raise SystemExit(f"Grok API connection timed out (socket timeout {api_timeout}s). No automatic retry; check xAI usage before manually retrying.") from None
+              raise SystemExit("Could not reach Grok API. Check network/service status before retrying.") from None
+          except (json.JSONDecodeError, UnicodeDecodeError):
+              raise SystemExit("Grok API returned an invalid JSON response; no review posted.") from None
           report = "\n".join(part["text"] for message in result.get("output",[]) if message.get("type")=="message" for part in message.get("content",[]) if part.get("type")=="output_text")
           if not report.strip():
               raise SystemExit("No review returned")
