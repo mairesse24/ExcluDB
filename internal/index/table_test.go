@@ -30,6 +30,11 @@ func TestTableOperations(t *testing.T) {
 	if table.Len() != 0 || len(table.Keys()) != 0 {
 		t.Fatal("table should be empty after deleting its only entry")
 	}
+	table.Put("key", 7)
+	requireValue(t, &table, "key", 7)
+	if table.Len() != 1 {
+		t.Fatalf("Len after reinsertion = %d, want 1", table.Len())
+	}
 }
 
 func TestTableCollisions(t *testing.T) {
@@ -73,21 +78,68 @@ func TestTableCollisions(t *testing.T) {
 
 func TestTableResizing(t *testing.T) {
 	table := New[int]()
-	const entries = 256
-	for i := 0; i < entries; i++ {
-		table.Put(fmt.Sprintf("key-%d", i), i)
-		if i == initialBuckets*3/4-1 {
-			table.Put("key-0", 0)
-			if table.Len() != i+1 || len(table.buckets) != initialBuckets {
-				t.Fatal("overwriting at the load threshold should preserve size and capacity")
-			}
+	// These keys share a bucket both before and after the first resize.
+	var collidingKeys []string
+	for i := 0; len(collidingKeys) < 2 && i < 1024; i++ {
+		key := "collision-" + strconv.Itoa(i)
+		if bucketIndex(hashKey(key), 32) == 0 {
+			collidingKeys = append(collidingKeys, key)
 		}
 	}
-	if table.Len() != entries || len(table.buckets) < initialBuckets*4 {
-		t.Fatalf("after inserts got %d entries in %d buckets", table.Len(), len(table.buckets))
+	if len(collidingKeys) != 2 {
+		t.Fatal("could not find collision across resize")
 	}
-	for i := 0; i < entries; i++ {
-		requireValue(t, table, fmt.Sprintf("key-%d", i), i)
+
+	wantKeys := append([]string(nil), collidingKeys...)
+	for i := 2; i < 256; i++ {
+		wantKeys = append(wantKeys, fmt.Sprintf("key-%d", i))
+	}
+
+	wantBuckets := 16
+	for i, key := range wantKeys {
+		table.Put(key, i)
+		switch i + 1 {
+		case 13, 25, 49, 97, 193:
+			wantBuckets *= 2
+		}
+		if got := len(table.buckets); got != wantBuckets {
+			t.Fatalf("capacity after %d distinct inserts = %d, want %d", i+1, got, wantBuckets)
+		}
+		if i+1 == 12 || i+1 == 13 {
+			table.Put(collidingKeys[0], -1)
+			requireValue(t, table, collidingKeys[0], -1)
+			if table.Len() != i+1 || len(table.buckets) != wantBuckets {
+				t.Fatalf("overwrite at %d keys changed size or capacity", i+1)
+			}
+			table.Put(collidingKeys[0], 0)
+		}
+		if i+1 == 13 {
+			if !table.Delete(collidingKeys[0]) {
+				t.Fatal("Delete failed for a key that collided across the resize")
+			}
+			requireMissing(t, table, collidingKeys[0])
+			requireValue(t, table, collidingKeys[1], 1)
+			table.Put(collidingKeys[0], 0)
+		}
+	}
+	for i, key := range wantKeys {
+		requireValue(t, table, key, i)
+	}
+	if !table.Delete(collidingKeys[0]) {
+		t.Fatal("Delete failed after repeated growth")
+	}
+	requireMissing(t, table, collidingKeys[0])
+	requireValue(t, table, collidingKeys[1], 1)
+
+	wantKeys = wantKeys[1:]
+	gotKeys := table.Keys()
+	if table.Len() != len(wantKeys) || len(gotKeys) != table.Len() {
+		t.Fatalf("after growth and deletion, Len = %d, Keys length = %d, want %d", table.Len(), len(gotKeys), len(wantKeys))
+	}
+	slices.Sort(wantKeys)
+	slices.Sort(gotKeys)
+	if !slices.Equal(gotKeys, wantKeys) {
+		t.Fatal("Keys after growth and deletion should enumerate each surviving key once")
 	}
 }
 

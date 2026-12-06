@@ -1,7 +1,11 @@
 // Package index provides the in-memory key index for ExcluDB.
 package index
 
-const initialBuckets = 16
+const (
+	// The bucket count starts as a multiple of loadFactorDenominator and doubles on growth.
+	initialBuckets        = 16
+	loadFactorDenominator = 4 // Reserve one quarter of the buckets at the growth threshold.
+)
 
 // Table stores values by string key using separate chaining.
 // The zero value is ready to use. A Table must not be copied after first use.
@@ -36,7 +40,7 @@ func (t *Table[V]) Put(key string, value V) {
 			return
 		}
 	}
-	if t.size >= len(t.buckets)-len(t.buckets)/4 {
+	if t.size >= len(t.buckets)-len(t.buckets)/loadFactorDenominator {
 		t.grow()
 		bucket = bucketIndex(hash, len(t.buckets))
 	}
