@@ -3,6 +3,7 @@ package engine
 
 import (
 	"errors"
+	"time"
 
 	"github.com/mairesse24/ExcluDB/internal/index"
 )
@@ -17,6 +18,7 @@ const (
 	MutationSet MutationKind = iota + 1
 	MutationDelete
 	MutationClear
+	MutationPutEntry
 )
 
 // Mutation describes a string write, deletion, or database clear.
@@ -24,21 +26,23 @@ type Mutation struct {
 	Kind  MutationKind
 	Key   string
 	Value string
+	Entry *Entry
 }
 
 // PersistFunc records a batch before it becomes visible. An error leaves the
 // index unchanged. Callers must stop on uncertain I/O errors.
 type PersistFunc func([]Mutation) error
 
-// Engine stores string entries and is used by a single command loop.
+// Engine stores typed entries and is used by a single command loop.
 type Engine struct {
-	entries index.Table[string]
+	entries index.Table[Entry]
+	now     func() time.Time
 	persist PersistFunc
 }
 
 // New creates an empty engine. A nil persist function keeps writes in memory.
 func New(persist PersistFunc) *Engine {
-	return &Engine{persist: persist}
+	return &Engine{persist: persist, now: time.Now}
 }
 
 // Replay restores a batch already validated by storage without writing it again.
@@ -56,11 +60,13 @@ func (e *Engine) SetPersistence(persist PersistFunc) {
 func (e *Engine) apply(m Mutation) {
 	switch m.Kind {
 	case MutationSet:
-		e.entries.Put(m.Key, m.Value)
+		e.entries.Put(m.Key, Entry{Kind: StringKind, Text: m.Value})
+	case MutationPutEntry:
+		e.entries.Put(m.Key, m.Entry.clone())
 	case MutationDelete:
 		e.entries.Delete(m.Key)
 	case MutationClear:
-		e.entries = index.Table[string]{}
+		e.entries = index.Table[Entry]{}
 	}
 }
 
@@ -79,14 +85,15 @@ func (e *Engine) Set(key, value string) error {
 	return e.commit(Mutation{Kind: MutationSet, Key: key, Value: value})
 }
 
-// Get returns the value and whether it exists.
-func (e *Engine) Get(key string) (string, bool) {
-	return e.entries.Get(key)
+// Get returns a live string value, or a type error for other live entries.
+func (e *Engine) Get(key string) (string, bool, error) {
+	entry, found, err := e.lookupKind(key, StringKind)
+	return entry.Text, found, err
 }
 
-// Exists reports whether a key is present.
+// Exists reports whether a key of any type is live.
 func (e *Engine) Exists(key string) bool {
-	_, found := e.Get(key)
+	_, found := e.lookup(key, e.now().UnixNano())
 	return found
 }
 

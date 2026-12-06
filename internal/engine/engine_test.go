@@ -13,7 +13,7 @@ func TestPersistBeforeMutation(t *testing.T) {
 	db = New(func(batch []Mutation) error {
 		m := batch[0]
 		calls = append(calls, m)
-		value, found := db.Get(m.Key)
+		value, found, _ := db.Get(m.Key)
 		switch m.Kind {
 		case MutationSet:
 			if m.Value == "new" {
@@ -69,7 +69,7 @@ func TestBatchCommitPublishesOnlyAfterPersistence(t *testing.T) {
 	calls := 0
 	db.SetPersistence(func(batch []Mutation) error {
 		calls++
-		if v, _ := db.Get("a"); v != "original" || db.Exists("b") {
+		if v, _, _ := db.Get("a"); v != "original" || db.Exists("b") {
 			t.Fatal("batch became visible before persistence")
 		}
 		if !slices.Equal(batch, want) {
@@ -86,14 +86,14 @@ func TestBatchCommitPublishesOnlyAfterPersistence(t *testing.T) {
 	if err := db.SetMany(pairs); !errors.Is(err, failure) {
 		t.Fatalf("SetMany = %v, want injected failure", err)
 	}
-	if v, _ := db.Get("a"); v != "original" || db.Exists("b") {
+	if v, _, _ := db.Get("a"); v != "original" || db.Exists("b") {
 		t.Fatal("failed batch changed the index")
 	}
 	// Use the second simulated call to verify the successful publish path.
 	if err := db.SetMany(pairs); err != nil {
 		t.Fatal(err)
 	}
-	if v, _ := db.Get("a"); v != "last" || !db.Exists("b") || calls != 2 {
+	if v, _, _ := db.Get("a"); v != "last" || !db.Exists("b") || calls != 2 {
 		t.Fatalf("batch did not publish in order, calls = %d", calls)
 	}
 }

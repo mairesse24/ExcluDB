@@ -152,7 +152,7 @@ func TestAppendFailuresStopEngineCommit(t *testing.T) {
 			if err := db.SetMany([]engine.Pair{{Key: "key", Value: "new"}, {Key: "other", Value: "added"}}); !errors.Is(err, tc.want) {
 				t.Fatalf("SetMany = %v, want %v", err, tc.want)
 			}
-			if value, found := db.Get("key"); !found || value != "old" || db.Exists("other") {
+			if value, found, _ := db.Get("key"); !found || value != "old" || db.Exists("other") {
 				t.Fatalf("failed batch changed the index, key = %q (present=%t)", value, found)
 			}
 			if deleted, err := db.Delete("key"); deleted || !errors.Is(err, tc.want) {
@@ -244,5 +244,42 @@ func TestBatchFrameLimitsRejectBeforeIO(t *testing.T) {
 	}
 	if file.writes != 1 || file.syncs != 1 {
 		t.Fatalf("after valid append: writes = %d, syncs = %d", file.writes, file.syncs)
+	}
+}
+
+func TestMalformedTypedFrameDoesNotPartiallyReplay(t *testing.T) {
+	valid := []engine.Mutation{
+		{Kind: engine.MutationSet, Key: "first"},
+		{Kind: engine.MutationPutEntry, Key: "h", Entry: &engine.Entry{
+			Kind: engine.HashKind, Deadline: 10, Fields: []engine.Pair{{Key: "a"}, {Key: "b"}},
+		}},
+	}
+	const typedBody = headerSize + countSize + 2*mutationHeader + len("first") + len("h")
+	for _, tc := range []struct {
+		name string
+		edit func([]byte)
+	}{
+		{"kind", func(b []byte) { b[typedBody] = 255 }},
+		{"deadline", func(b []byte) { b[typedBody+1] = 255 }},
+		{"count", func(b []byte) { binary.BigEndian.PutUint32(b[typedBody+entryHeader:], ^uint32(0)) }},
+		{"duplicate field", func(b []byte) { b[len(b)-checksumSize-5] = 'a' }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame := mustEncode(t, valid)
+			tc.edit(frame)
+			fixChecksums(frame)
+			path := filepath.Join(t.TempDir(), "data.db")
+			if err := os.WriteFile(path, frame, 0600); err != nil {
+				t.Fatal(err)
+			}
+			log, err := Open(path, func([]engine.Mutation) { t.Error("malformed batch reached replay") })
+			if log != nil {
+				_ = log.Close()
+			}
+			if !errors.Is(err, errInvalidEntry) {
+				t.Fatalf("Open = %v, want invalid typed entry", err)
+			}
+			assertFile(t, path, frame)
+		})
 	}
 }

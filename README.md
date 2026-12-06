@@ -2,7 +2,7 @@
 
 **ExcluDB** is a planned lightweight, persistent key-value database engine built from scratch. Its initial milestone is a command-line database that satisfies the CSCE 4350 project and Gradebot tests. A personal project warehouse (**ExcluDB Studio**) is a **future optional application**, not part of the required database protocol.
 
-> Status: The CLI supports SET, GET, DEL, EXISTS, EXIT, MSET, MGET, RANGE, INCR, DECR, and FLUSHDB using the custom in-memory index. Mutations persist in `data.db`, which replays on startup. See the [storage format and recovery rules](docs/STORAGE.md).
+> Status: The CLI supports SET, GET, DEL, EXISTS, EXIT, MSET, MGET, RANGE, INCR, DECR, FLUSHDB, EXPIRE, TTL, and hash and list commands using the custom in-memory index. Mutations persist in `data.db`, which replays on startup. See the [storage format and recovery rules](docs/STORAGE.md).
 
 ## Goals
 
@@ -38,4 +38,4 @@ GitHub issues and pull requests are the authoritative task records. Contributors
 
 ## Getting started
 
-Go is the approved implementation language. Use a Go module named `github.com/mairesse24/ExcluDB` and standard-library tooling. Development commands: `go test ./...`, `go vet ./...`, `go build -o bin/excludb ./cmd/excludb`, and `go run ./cmd/excludb`. Public Gradebot source uses `project1`; confirm the released binary's help and course instructions before grading. See the protocol contract for core CLI syntax, response conventions, and the planned grader invocation.
+Go is the approved implementation language. Use a Go module named `github.com/mairesse24/ExcluDB` and standard-library tooling. Development commands: `go test ./...`, `go vet ./...`, `go build -o bin/excludb ./cmd/excludb`, and `go run ./cmd/excludb`. The Gradebot v1.3.0 executable uses `project-1`. Check the course instructions before final submission. See the protocol contract for core CLI syntax, response conventions, and the planned grader invocation.

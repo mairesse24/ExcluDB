@@ -1,6 +1,6 @@
 # CLI protocol and implementation handoff
 
-Status: public Gradebot source inspected. The owner approved the core conventions for issue #4. Course-specific details and Gradebot execution remain unverified.
+Status: public Gradebot source inspected. The owner approved the core conventions for issue #4. The official v1.3.0 Phase A baseline is recorded in [issue #8](https://github.com/mairesse24/ExcluDB/issues/8). Course-specific conventions remain open.
 
 ## Evidence
 
@@ -48,6 +48,14 @@ One stdin line is one command; write replies immediately and flush buffered stdo
 - FLUSHDB takes no arguments. It appends and syncs a clear marker before replacing the index and replying `OK`. Replaying that marker clears all preceding live keys.
 - A mutation that exceeds either [frame limit](STORAGE.md) emits `ERR mutation batch too large` without changing the log or index. The session continues. An uncertain write or sync failure remains fatal.
 
+## Typed entries and expiration (issue #6 Phase B)
+
+- EXPIRE takes a key and signed integer seconds. It returns `0` for an absent key and `1` when a live key receives a deadline. A nonpositive duration deletes a live key immediately. TTL reports `-2` for absent or expired keys, `-1` for keys with no deadline, and otherwise remaining seconds rounded down (including zero for a live key with less than a second remaining).
+- Deadlines use Unix nanoseconds. Positive durations or deadlines outside the supported signed 64-bit range return `ERR integer overflow` for a live key. Malformed numeric arguments return `ERR invalid integer argument`. Reads, mutations, and RANGE treat expired keys as missing. SET and MSET replace any previous type and clear its expiry. INCR, DECR, HSET, pushes, and non-final pops preserve an existing deadline. A final pop deletes the list key.
+- HSET takes one field/value pair and returns `1` for a new field or `0` for an overwrite. HGET returns a blank line for missing fields. HGETALL emits alternating field and value lines, sorted by field name bytewise.
+- LPUSH and RPUSH take one item and return the new length. LRANGE uses inclusive signed indexes, with negative positions counted from the end. Bounds clip to the list and an empty result is a blank line. LPOP returns the first item or a blank line on an absent list. Empty quoted fields, values, and list items are allowed.
+- GET, MGET, INCR, DECR, and collection commands emit `ERR wrong type` for incompatible live entries. MGET emits one error for the whole request in that case. EXISTS, DEL, RANGE, EXPIRE, TTL, and FLUSHDB work across types.
+
 The final release still requires the remaining features, CI, and Gradebot verification.
 
 ## Build and grader invocation
@@ -56,7 +64,7 @@ The final release still requires the remaining features, CI, and Gradebot verifi
 go test ./...
 go vet ./...
 go build -o bin/excludb ./cmd/excludb
-./gradebot project1 --dir . --run "./bin/excludb"
+./gradebot project-1 --dir . --run "./bin/excludb"
 ```
 
 Run from the repository root with the appropriate downloaded platform binary; verify the released executable's help first. Prefer running a prebuilt executable for kill/restart grading rather than wrapping the DB in `go run`. Gradebot uses the working directory's `data.db` and can reset it: run against disposable test data, never user data. Keep the final submission tag `project` distinct from the grader subcommand.
