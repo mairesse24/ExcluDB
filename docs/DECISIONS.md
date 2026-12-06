@@ -8,7 +8,7 @@
 | D-004 | Transactions | **Open** | Stage writes until COMMIT, durable atomic replay; clarify reads during transaction. |
 | D-005 | RANGE | **Proposed** | Scan live keys and sort lexicographically first; define boundaries from rubric. |
 | D-006 | Project dashboard | **Deferred** | ExcluDB Studio is optional and must not affect command protocol. |
-| D-007 | Coordination | **Adopted for initial setup** | GitHub issues, feature branches, PRs, AGENTS.md; no autonomous agent orchestration implied. |
+| D-007 | Coordination | **Adopted for initial setup** | GitHub issues, feature branches, PRs, AGENTS.md; issue-based coordination. |
 | D-008 | Gradebot CLI suite | **Needs verification** | Assignment references `project`, Gradebot README example uses `project1`. |
 
 Record each resolved decision, rationale, alternatives considered, date and associated GitHub issue/PR.
