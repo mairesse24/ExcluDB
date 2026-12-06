@@ -40,6 +40,14 @@ One stdin line is one command; write replies immediately and flush buffered stdo
 - Input errors emit one of `ERR malformed command`, `ERR unknown command`, `ERR wrong number of arguments`, or `ERR empty key` on stdout. The session continues after an input error. Fatal I/O or persistence errors go to stderr and exit with a nonzero status.
 - The process replays [the append-only log](STORAGE.md) from `data.db` before accepting input. SET and successful DEL are synced before the index changes or stdout acknowledges success. Missing DEL leaves the log untouched.
 
+## Batch and string commands (issue #6 Phase A)
+
+- MSET takes one or more key/value pairs. It validates every pair before writing one frame and replies `OK` after sync. Duplicate keys apply in order and the last value wins. Empty values are valid. MGET takes one or more keys and returns one line per argument, in order. Missing keys emit literal `nil`. Stored empty strings emit blank lines. Empty keys are rejected in both commands.
+- RANGE takes exactly two endpoints and emits matching keys in bytewise lexicographic order, followed by `END`. Bounds are inclusive. Use `""` to leave either end open. A reversed or empty range emits only `END`.
+- INCR and DECR treat an absent key as zero and store the resulting signed 64-bit decimal string. Existing strings may have a leading ASCII sign and leading zeros. A non-integer string emits `ERR value is not an integer`. An out-of-range integer or a result outside the signed 64-bit range emits `ERR integer overflow`. Both errors leave the index and log unchanged. These error strings are project conventions.
+- FLUSHDB takes no arguments. It appends and syncs a clear marker before replacing the index and replying `OK`. Replaying that marker clears all preceding live keys.
+- A mutation that exceeds either [frame limit](STORAGE.md) emits `ERR mutation batch too large` without changing the log or index. The session continues. An uncertain write or sync failure remains fatal.
+
 The final release still requires the remaining features, CI, and Gradebot verification.
 
 ## Build and grader invocation

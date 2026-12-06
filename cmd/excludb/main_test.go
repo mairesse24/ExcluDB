@@ -86,12 +86,15 @@ func TestCLIProcess(t *testing.T) {
 			{"GET missing\n", "\n"},
 			{"SET key value\n", "OK\n"},
 			{"GET key\n", "value\n"},
+			{"MGET key missing\n", "value\nnil\n"},
+			{"RANGE \"\" \"\"\n", "key\nEND\n"},
 		} {
 			if _, err := io.WriteString(stdin, step.command); err != nil {
 				t.Fatal(err)
 			}
-			got, err := replies.ReadString('\n')
-			if err != nil || got != step.reply {
+			got := make([]byte, len(step.reply))
+			_, err := io.ReadFull(replies, got)
+			if err != nil || string(got) != step.reply {
 				t.Fatalf("after %q, got %q (%v), want %q", step.command, got, err, step.reply)
 			}
 		}

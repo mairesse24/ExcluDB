@@ -10,7 +10,8 @@ import (
 
 func TestRunStopsOnPersistenceError(t *testing.T) {
 	failure := errors.New("sync failed")
-	db := engine.New(func(m engine.Mutation) error {
+	db := engine.New(func(batch []engine.Mutation) error {
+		m := batch[0]
 		if m.Kind == engine.MutationDelete {
 			return failure
 		}

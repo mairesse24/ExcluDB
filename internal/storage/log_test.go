@@ -21,6 +21,7 @@ func TestReplayBatch(t *testing.T) {
 		{Kind: engine.MutationSet, Key: "clé \"符\"", Value: "\x00\"raw\""},
 		{Kind: engine.MutationSet, Key: "empty"},
 		{Kind: engine.MutationDelete, Key: "deleted"},
+		{Kind: engine.MutationClear},
 	}
 	log, err := Open(path, func([]engine.Mutation) { t.Fatal("new log replayed a batch") })
 	if err != nil {
@@ -105,6 +106,7 @@ func TestRejectCorruptFrames(t *testing.T) {
 		{"version", func(b []byte) { b[4]++ }, "unsupported frame version"},
 		{"oversized length", func(b []byte) { binary.BigEndian.PutUint32(b[5:], maxPayload+1); fixChecksums(b) }, "payload length"},
 		{"invalid tag in second mutation", func(b []byte) { b[secondTag] = 255; fixChecksums(b) }, "mutation tag"},
+		{"clear with a key", func(b []byte) { b[secondTag] = tagClear; fixChecksums(b) }, "clear contains a key or value"},
 		{"invalid key length", func(b []byte) { binary.BigEndian.PutUint32(b[secondTag+1:], ^uint32(0)); fixChecksums(b) }, "key or value length"},
 		{"oversized count", func(b []byte) { binary.BigEndian.PutUint32(b[headerSize:], maxMutations+1); fixChecksums(b) }, "mutation count"},
 		{"trailing payload", func(b []byte) { binary.BigEndian.PutUint32(b[headerSize:], 1); fixChecksums(b) }, "trailing bytes"},
@@ -145,13 +147,13 @@ func TestAppendFailuresStopEngineCommit(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			log := &Log{file: &tc.file}
-			db := engine.New(func(m engine.Mutation) error { return log.Append([]engine.Mutation{m}) })
+			db := engine.New(log.Append)
 			db.Replay([]engine.Mutation{{Kind: engine.MutationSet, Key: "key", Value: "old"}})
-			if err := db.Set("key", "new"); !errors.Is(err, tc.want) {
-				t.Fatalf("Set = %v, want %v", err, tc.want)
+			if err := db.SetMany([]engine.Pair{{Key: "key", Value: "new"}, {Key: "other", Value: "added"}}); !errors.Is(err, tc.want) {
+				t.Fatalf("SetMany = %v, want %v", err, tc.want)
 			}
-			if value, found := db.Get("key"); !found || value != "old" {
-				t.Fatalf("failed write published %q, present=%t", value, found)
+			if value, found := db.Get("key"); !found || value != "old" || db.Exists("other") {
+				t.Fatalf("failed batch changed the index, key = %q (present=%t)", value, found)
 			}
 			if deleted, err := db.Delete("key"); deleted || !errors.Is(err, tc.want) {
 				t.Fatalf("Delete after log failure = (%t, %v)", deleted, err)
@@ -221,5 +223,26 @@ func checkReplay(t *testing.T, path string, want [][]engine.Mutation) {
 	}
 	if !slices.EqualFunc(replayed, want, slices.Equal[[]engine.Mutation]) {
 		t.Fatalf("replayed %+v, want %+v", replayed, want)
+	}
+}
+
+func TestBatchFrameLimitsRejectBeforeIO(t *testing.T) {
+	file := &failingFile{}
+	log := &Log{file: file}
+	tooMany := make([]engine.Mutation, maxMutations+1)
+	tooLarge := []engine.Mutation{{Kind: engine.MutationSet, Key: "key", Value: strings.Repeat("x", maxPayload)}}
+	for _, batch := range [][]engine.Mutation{tooMany, tooLarge} {
+		if err := log.Append(batch); !errors.Is(err, engine.ErrBatchTooLarge) {
+			t.Fatalf("Append = %v, want batch size rejection", err)
+		}
+	}
+	if file.writes != 0 || file.syncs != 0 {
+		t.Fatal("a rejected batch reached the file")
+	}
+	if err := log.Append([]engine.Mutation{{Kind: engine.MutationSet, Key: "key"}}); err != nil {
+		t.Fatal(err)
+	}
+	if file.writes != 1 || file.syncs != 1 {
+		t.Fatalf("after valid append: writes = %d, syncs = %d", file.writes, file.syncs)
 	}
 }
