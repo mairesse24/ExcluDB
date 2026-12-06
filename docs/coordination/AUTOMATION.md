@@ -13,7 +13,7 @@ PR #10 is awaiting review for issue #3. Do not restart issue #3; issue #4 remain
 
 ## Automated independent review
 
-Independent review runs once per eligible implementation PR revision, and posts revision-specific advisory findings. It does not execute PR code or push changes. Same-repository owner feature PRs only; public fork contributions do not trigger paid review. For an existing PR that predates the workflow, use Actions > Quality review > Run workflow with its number. Go checks run on ordinary PRs and pushes to main. No automatic retry loop or merge.
+Independent review runs from the trusted main workflow after Go checks completes for an eligible implementation PR revision, and posts revision-specific advisory findings. The review does not use `pull_request_target`, which is restricted for public repositories; it never downloads CI artifacts, runs PR code or executes model output. It does not execute PR code or push changes. Same-repository owner feature PRs only; public fork contributions do not trigger paid review. For an existing PR that predates the workflow, use Actions > Quality review > Run workflow with its number. Go checks run on ordinary PRs and pushes to main. No automatic retry loop or merge.
 
 Required active Actions secret: XAI_API_KEY. The live connection check passed in run 47600556006. Review uses the public repo diff and guidelines; caps diff at 100 KB and output at 2,500 tokens. Optional REVIEW_MODEL selects an available xAI model. Review requests may incur API charges. Never commit or print keys.
 
