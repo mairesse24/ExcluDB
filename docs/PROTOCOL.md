@@ -1,6 +1,6 @@
 # CLI protocol and implementation handoff
 
-Status: public Gradebot source inspected; proposed project conventions await owner acceptance. This is not evidence of a passing Gradebot run.
+Status: public Gradebot source inspected. The owner approved the core conventions for issue #4. Course-specific details and Gradebot execution remain unverified.
 
 ## Evidence
 
@@ -32,17 +32,17 @@ The reviewer in #2 identified most of these findings. The separate `EvaluateNone
 
 One stdin line is one command; write replies immediately and flush buffered stdout after every command, including blank replies. No banners or prompts. Commands ASCII case-insensitive, keys byte-exact/case-sensitive. Tokenize whitespace-separated arguments; support double-quoted tokens including empty bounds for RANGE. Quoting beyond that, empty keys, and values containing embedded newlines require explicit decisions; do not invent claims about the rubric. Start with an unambiguous documented grammar (reject malformed quotes and line breaks) and keep parser independent of command implementations. Invalid command/arity/type/number errors return a single stable `ERR ...` line; exact unpublished course error strings are unknown. EOF and EXIT terminate cleanly.
 
-## Proposed next work: issue #4
+## Core CLI conventions (issue #4)
 
-Branch `feat/4-cli-core` from main after this plan is accepted. Implement only:
-- `cmd/excludb` process entrypoint, `internal/cli` parser/formatter and dispatcher, and minimal `internal/engine` string entry operations backed by the merged custom index.
-- SET, GET, DEL, EXISTS and EXIT, including missing/overwrite/delete, whitespace and invalid arity. Separate the engine API from terminal I/O.
-- Define a mutation persistence seam for #5; do not claim successful writes are durable until #5 lands. The temporary in-memory implementation is an internal milestone, not a complete submission.
-- Unit tests and subprocess/stdin/stdout tests (exact replies, missing GET blank line, no prompts, EOF/EXIT), and actually run gofmt, go vet, go test, go test -race and go build. Report outcomes in the PR; owner merges.
+- Input accepts LF and CRLF, and processes a final command without a trailing newline. Blank and whitespace-only lines are ignored.
+- Unicode whitespace separates tokens outside quotes. A double-quoted token must start at a token boundary and end before whitespace or end of line. Quoted bytes are literal, with backslashes carrying no escape meaning. Embedded carriage returns and newlines are invalid.
+- Commands fold ASCII letters only. Keys retain their exact bytes and case. Empty keys are rejected by the core commands. Empty values are supported and can be distinguished from missing keys with EXISTS.
+- Input errors emit one of `ERR malformed command`, `ERR unknown command`, `ERR wrong number of arguments`, or `ERR empty key` on stdout. The session continues after an input error. Fatal I/O or persistence errors go to stderr and exit with a nonzero status.
+- The engine accepts an optional persistence callback for SET and successful DEL. It runs before the custom index changes or stdout acknowledges success. Issue #5 can replay into an in-memory engine state and integrate the actual log. The CLI currently uses the engine without a persistence callback, so data lasts only for the process lifetime.
 
 Issue #5 then implements the append-only log and restart recovery using the accepted architecture. Issue #6 extends commands; include LPOP and read-your-writes. Keep the final release blocked until actual persistence, feature, CI and Gradebot verification finish.
 
-## Build and grader invocation (once #4 exists)
+## Build and grader invocation
 
 ```sh
 go test ./...

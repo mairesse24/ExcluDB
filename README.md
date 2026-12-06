@@ -2,7 +2,7 @@
 
 **ExcluDB** is a planned lightweight, persistent key-value database engine built from scratch. Its initial milestone is a command-line database that satisfies the CSCE 4350 project and Gradebot tests. A personal project warehouse (**ExcluDB Studio**) is a **future optional application**, not part of the required database protocol.
 
-> Status: Custom index implementation merged in [PR #10](https://github.com/mairesse24/ExcluDB/pull/10); issue #3 is complete. CLI and storage are pending acceptance of the protocol/design plan in #1.
+> Status: The core CLI supports SET, GET, DEL, EXISTS, and EXIT using the custom in-memory index. Data lasts for the process lifetime. Persistence is tracked in issue #5.
 
 ## Goals
 
@@ -38,4 +38,4 @@ GitHub issues and pull requests are the authoritative task records. Contributors
 
 ## Getting started
 
-Go is the approved implementation language. Use a Go module named `github.com/mairesse24/ExcluDB` and standard-library tooling. Planned commands (available only after implementation): `go test ./...`, `go vet ./...`, `go build -o bin/excludb ./cmd/excludb`, and `go run ./cmd/excludb`. Public Gradebot source uses `project1`; confirm the released binary's help and course instructions before grading. The next implementation task is [#4](https://github.com/mairesse24/ExcluDB/issues/4), after acceptance of #1. See the protocol contract for the proposed build/run commands.
+Go is the approved implementation language. Use a Go module named `github.com/mairesse24/ExcluDB` and standard-library tooling. Development commands: `go test ./...`, `go vet ./...`, `go build -o bin/excludb ./cmd/excludb`, and `go run ./cmd/excludb`. Public Gradebot source uses `project1`; confirm the released binary's help and course instructions before grading. See the protocol contract for core CLI syntax, response conventions, and the planned grader invocation.
