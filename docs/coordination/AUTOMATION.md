@@ -17,6 +17,8 @@ Independent review runs from the trusted main workflow after Go checks completes
 
 Required active Actions secret: XAI_API_KEY. The live connection check passed in run 47600556006. Review uses the public repo diff and guidelines; caps diff at 100 KB and output at 2,500 tokens. Optional REVIEW_MODEL selects an available xAI model. Review requests may incur API charges. Never commit or print keys.
 
+The review request now allows a 600-second socket timeout within a 15-minute job budget. Timeout, HTTP, network, and invalid JSON failures produce concise diagnostics without printing the API response or credentials. There are no automatic retries: a timed-out request may still have consumed tokens. Check xAI usage/service status before retrying an eligible open PR. Closed PRs are not eligible for review; validate on the next open implementation PR. The default model is unchanged; select a team-available faster model via REVIEW_MODEL if appropriate.
+
 ## Paid implementation paused
 
 The OpenAI API connection test failed with a quota error in run 47600556006. Paid implementation and its smoke-test job are disabled by default: they require explicitly setting the repository variable ENABLE_PAID_IMPLEMENTATION to true. The implementation workflow is manual only; issue comments do not trigger it. Do not enable this variable unless the owner has approved paid API use. Keep the existing OPENAI_API_KEY secret untouched; it is not needed while disabled.
