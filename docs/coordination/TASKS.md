@@ -5,8 +5,8 @@ GitHub issues are the authoritative tracker. This file summarizes priorities and
 | Issue | Workstream | Workstream owner | Status / dependency |
 | --- | --- | --- | --- |
 | [#1](https://github.com/mairesse24/ExcluDB/issues/1) | Language and Gradebot protocol | Architecture lead + owner | Go selected; protocol verification remains open |
-| [#2](https://github.com/mairesse24/ExcluDB/issues/2) | Independent architecture/rubric audit | Independent review | Ready for review |
-| [#3](https://github.com/mairesse24/ExcluDB/issues/3) | Custom index and unit tests | Implementation | Ready after documentation PR #9 merges; independent of CLI protocol |
+| [#2](https://github.com/mairesse24/ExcluDB/issues/2) | Independent architecture/rubric audit | Independent review | Architecture review findings posted in #2; architecture lead to resolve in #1 |
+| [#3](https://github.com/mairesse24/ExcluDB/issues/3) | Custom index and unit tests | Implementation | Implementation submitted in PR #10; awaiting independent review and owner approval |
 | [#4](https://github.com/mairesse24/ExcluDB/issues/4) | Basic CLI and core commands | Implementation | Blocked by protocol/design decisions in #1 and index #3 |
 | [#5](https://github.com/mairesse24/ExcluDB/issues/5) | Append-only log/restart recovery | Implementation | Blocked by #1, #3 |
 | [#6](https://github.com/mairesse24/ExcluDB/issues/6) | Remaining commands and transactions | Implementation | Blocked by #4, #5 |
@@ -15,6 +15,6 @@ GitHub issues are the authoritative tracker. This file summarizes priorities and
 
 ## Development workflow
 
-1. Read `AGENTS.md`, architecture and the assigned issue before starting.
+1. Read `README.md`, `AGENTS.md`, architecture, the assigned issue and PR comments before starting. Implementation uses the existing interactive coding session; independent PR review runs automatically.
 2. Work on a dedicated branch and report results in the issue or PR.
 3. Avoid overlapping changes and obtain owner approval before merging.

@@ -2,7 +2,7 @@
 
 **ExcluDB** is a planned lightweight, persistent key-value database engine built from scratch. Its initial milestone is a command-line database that satisfies the CSCE 4350 project and Gradebot tests. A personal project warehouse (**ExcluDB Studio**) is a **future optional application**, not part of the required database protocol.
 
-> Status: Architecture and planning. The database engine has not been implemented yet.
+> Status: Custom index implementation is awaiting independent review and owner approval in [PR #10](https://github.com/mairesse24/ExcluDB/pull/10). CLI and storage implementation are still pending.
 
 ## Goals
 
@@ -28,7 +28,7 @@
 
 ## Collaboration
 
-GitHub issues and pull requests are the authoritative task records. Contributors should read `AGENTS.md` and their assigned issue before making changes. See [automated implementation and review](docs/coordination/AUTOMATION.md) for approved task triggers, CI checks and review handoffs.
+GitHub issues and pull requests are the authoritative task records. Contributors should read `AGENTS.md` and their assigned issue before making changes. Implementation is performed in the contributor's existing interactive coding session, with GitHub as the task queue. Independent review is automated on eligible implementation PRs. See [development and review workflow](docs/coordination/AUTOMATION.md) for handoff instructions.
 
 ## References
 
@@ -37,4 +37,4 @@ GitHub issues and pull requests are the authoritative task records. Contributors
 
 ## Getting started
 
-Go is the approved implementation language. Use a Go module named `github.com/mairesse24/ExcluDB` and standard-library tooling. Planned commands (available only after implementation): `go test ./...`, `go vet ./...`, `go build -o bin/excludb ./cmd/excludb`, and `go run ./cmd/excludb`. Exact Gradebot output conventions and suite name remain under verification. The first implementation task is [#3](https://github.com/mairesse24/ExcluDB/issues/3).
+Go is the approved implementation language. Use a Go module named `github.com/mairesse24/ExcluDB` and standard-library tooling. Planned commands (available only after implementation): `go test ./...`, `go vet ./...`, `go build -o bin/excludb ./cmd/excludb`, and `go run ./cmd/excludb`. Exact Gradebot output conventions and suite name remain under verification. The first implementation task awaiting review is [#3](https://github.com/mairesse24/ExcluDB/issues/3).
