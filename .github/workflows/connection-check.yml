@@ -1,0 +1,72 @@
+name: Connection check
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: connection-check
+  cancel-in-progress: false
+jobs:
+  implementation-provider:
+    if: github.repository == 'mairesse24/ExcluDB' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Test implementation provider
+        uses: openai/codex-action@306c6a196a99dcc6582530c396a19d2672d5e9ec # v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          sandbox: read-only
+          safety-strategy: drop-sudo
+          prompt: Respond with exactly CONNECTED. Do not read files, run commands, edit code or use tools.
+          output-file: /tmp/connection-result.txt
+      - name: Verify live response
+        run: |
+          test "$(tr -d '[:space:]' </tmp/connection-result.txt)" = CONNECTED
+          echo "Implementation provider: live request succeeded."
+  review-provider:
+    if: github.repository == 'mairesse24/ExcluDB' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Test review provider
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          REVIEW_MODEL: ${{ vars.REVIEW_MODEL || 'grok-4.7' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+
+          key = os.environ.get("XAI_API_KEY")
+          if not key:
+              raise SystemExit("XAI_API_KEY is missing or unavailable.")
+          payload = {
+              "model": os.environ["REVIEW_MODEL"],
+              "input": "Respond with exactly CONNECTED. Do not use tools.",
+              "max_output_tokens": 256,
+              "store": False
+          }
+          request = urllib.request.Request(
+              "https://api.x.ai/v1/responses",
+              data=json.dumps(payload).encode(),
+              headers={"Authorization": "Bearer " + key,
+                       "Content-Type": "application/json"}
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=120) as response:
+                  result = json.load(response)
+          except urllib.error.HTTPError as exc:
+              raise SystemExit(f"Review provider returned HTTP {exc.code}; check key, model access, billing or rate limits.")
+          output = " ".join(
+              part.get("text", "")
+              for item in result.get("output", []) if item.get("type") == "message"
+              for part in item.get("content", []) if part.get("type") == "output_text"
+          )
+          if output.strip() != "CONNECTED":
+              raise SystemExit("Review provider returned an unexpected or incomplete response.")
+          print("Review provider: live request succeeded.")
+          PY
