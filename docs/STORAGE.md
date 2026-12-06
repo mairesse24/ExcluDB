@@ -37,7 +37,7 @@ A tag 4 value contains a one-byte kind (`1` string, `2` hash, `3` list), then ei
 | Hash | Four-byte positive field count, followed by length-prefixed field and value strings in strictly increasing bytewise field order |
 | List | Four-byte positive item count, followed by length-prefixed item strings in list order |
 
-Each length-prefixed string begins with a four-byte length in bytes. Typed values must consume the record exactly. Decoding checks counts against available bytes before allocating. Updating a collection writes its complete new snapshot, so write cost and log growth scale with collection size. A pop removing the final item writes DEL. The existing frame limit also bounds each snapshot.
+Each length-prefixed string begins with a four-byte length in bytes. Typed values must consume the record exactly. Decoding checks counts against available bytes before allocating. Updating a collection writes its complete new snapshot, so write cost and log growth scale with collection size. A pop removing the final item writes DEL. The existing frame limit also bounds each snapshot. A nonempty COMMIT uses the same frame format, with an optional clear marker followed by the final mutations in bytewise key order. Replay validates the entire frame before applying any part of the commit.
 
 ## Durability and recovery
 

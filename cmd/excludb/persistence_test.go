@@ -139,7 +139,8 @@ func killAfterReply(t *testing.T, binary, dir, input, want string) {
 	if _, err := io.WriteString(stdin, input); err != nil {
 		t.Fatal(err)
 	}
-	if reply, err := bufio.NewReader(stdout).ReadString('\n'); err != nil || reply != want {
+	reply := make([]byte, len(want))
+	if _, err := io.ReadFull(bufio.NewReader(stdout), reply); err != nil || string(reply) != want {
 		t.Fatalf("reply = %q (%v), want %q before killing the process", reply, err, want)
 	}
 	if err := cmd.Process.Kill(); err != nil {

@@ -26,3 +26,21 @@ func TestRunStopsOnPersistenceError(t *testing.T) {
 		t.Fatal("failed deletion or subsequent command changed the index")
 	}
 }
+
+func TestRunStopsWithoutAcknowledgingFailedCommit(t *testing.T) {
+	failure := errors.New("sync failed")
+	db := engine.New(nil)
+	if err := db.Set("key", "old"); err != nil {
+		t.Fatal(err)
+	}
+	db.SetPersistence(func([]engine.Mutation) error { return failure })
+	var stdout strings.Builder
+	err := Run(strings.NewReader("BEGIN\nSET key new\nCOMMIT\nGET key\n"), &stdout, db)
+	if !errors.Is(err, failure) || stdout.String() != "OK\nOK\n" {
+		t.Fatalf("Run = %v, stdout = %q", err, stdout.String())
+	}
+	value, found, err := db.Get("key")
+	if value != "old" || !found || err != nil {
+		t.Fatalf("GET after failed commit = %q, %t, %v", value, found, err)
+	}
+}

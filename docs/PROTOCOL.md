@@ -56,7 +56,14 @@ One stdin line is one command; write replies immediately and flush buffered stdo
 - LPUSH and RPUSH take one item and return the new length. LRANGE uses inclusive signed indexes, with negative positions counted from the end. Bounds clip to the list and an empty result is a blank line. LPOP returns the first item or a blank line on an absent list. Empty quoted fields, values, and list items are allowed.
 - GET, MGET, INCR, DECR, and collection commands emit `ERR wrong type` for incompatible live entries. MGET emits one error for the whole request in that case. EXISTS, DEL, RANGE, EXPIRE, TTL, and FLUSHDB work across types.
 
-The final release still requires the remaining features, CI, and Gradebot verification.
+## Transactions (issue #6 Phase C)
+
+- BEGIN opens a transaction. Reads and writes use the staged view immediately, including RANGE, typed entries, counters and TTL. A staged FLUSHDB hides existing keys and discards changes that preceded the clear.
+- COMMIT persists the final changes as one frame before acknowledging them. An empty commit closes the transaction without writing a frame. A size rejection returns `ERR mutation batch too large` and leaves the transaction open for revision or ABORT. Uncertain I/O failures remain fatal.
+- ABORT discards the staged view. EXIT and EOF also discard it. BEGIN, COMMIT and ABORT each take no arguments and return `OK` on success. Nested BEGIN emits `ERR transaction already active`. COMMIT or ABORT without a transaction emits `ERR no active transaction`.
+- Expiry continues during the transaction. A deadline that expires in the staged view hides the older committed value until ABORT or COMMIT. ABORT restores visibility only for committed values whose own deadlines are still live.
+
+The final release still requires independent testing and Gradebot verification.
 
 ## Build and grader invocation
 

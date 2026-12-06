@@ -38,6 +38,7 @@ type Engine struct {
 	entries index.Table[Entry]
 	now     func() time.Time
 	persist PersistFunc
+	txn     *transaction
 }
 
 // New creates an empty engine. A nil persist function keeps writes in memory.
@@ -59,10 +60,8 @@ func (e *Engine) SetPersistence(persist PersistFunc) {
 
 func (e *Engine) apply(m Mutation) {
 	switch m.Kind {
-	case MutationSet:
-		e.entries.Put(m.Key, Entry{Kind: StringKind, Text: m.Value})
-	case MutationPutEntry:
-		e.entries.Put(m.Key, m.Entry.clone())
+	case MutationSet, MutationPutEntry:
+		e.entries.Put(m.Key, mutationEntry(m).clone())
 	case MutationDelete:
 		e.entries.Delete(m.Key)
 	case MutationClear:
@@ -70,7 +69,22 @@ func (e *Engine) apply(m Mutation) {
 	}
 }
 
+func mutationEntry(m Mutation) Entry {
+	if m.Kind == MutationPutEntry {
+		return *m.Entry
+	}
+	return Entry{Kind: StringKind, Text: m.Value}
+}
+
 func (e *Engine) commit(batch ...Mutation) error {
+	if e.txn != nil {
+		e.txn.stage(batch)
+		return nil
+	}
+	return e.persistBatch(batch)
+}
+
+func (e *Engine) persistBatch(batch []Mutation) error {
 	if e.persist != nil {
 		if err := e.persist(batch); err != nil {
 			return err

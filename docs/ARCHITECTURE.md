@@ -40,7 +40,7 @@ The custom index stores string, hash, and list entries with optional absolute ex
 - `data.db` is an append-only write-ahead log. The [storage format](STORAGE.md) documents versioned, bounded frame encoding and CRC32 validation.
 - At startup the process replays complete validated batches and syncs any truncation of an incomplete trailing frame. Corruption and uncertain I/O failures are fatal.
 - Each mutation or batch, including a clear marker, syncs the log before updating the custom index or reporting success.
-- The planned transaction design stages writes in memory, including cloned mutable values and deletion markers, and appends one atomic batch at commit. Reads see staged writes and ABORT discards the overlay. Typed snapshots persist absolute expiration deadlines so they survive restart.
+- Transactions stage writes in a custom-index overlay, including owned collection snapshots, deletion markers and a clear flag. COMMIT appends one atomic batch. Reads see staged writes and ABORT discards the overlay. Typed snapshots persist absolute expiration deadlines so they survive restart.
 
 ## Commands
 
