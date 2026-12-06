@@ -21,17 +21,17 @@ The payload begins with a four-byte mutation count (1–65,536). For each mutati
 
 | Field | Bytes | Meaning |
 | --- | ---: | --- |
-| Tag | 1 | `1` for string SET, `2` for DEL |
-| Key length | 4 | Number of key bytes, greater than zero |
-| Value length | 4 | Number of value bytes, zero for DEL |
+| Tag | 1 | `1` for string SET, `2` for DEL, `3` for clear |
+| Key length | 4 | Number of key bytes, positive for SET and DEL and zero for clear |
+| Value length | 4 | Number of value bytes, zero for DEL and clear |
 | Key | Variable | Raw key bytes |
 | Value | Variable | Raw value bytes, including an empty SET value |
 
-The payload must end at the last mutation's final byte. Version 1 accepts only these tags. A later change can add tags for typed values and absolute expiry deadlines, or use a new frame version if the encoding changes. A batch already provides the frame boundary for a future atomic commit. The current CLI writes one mutation per frame.
+The payload must end at the last mutation's final byte. Phase A adds tag 3 with zero key and value lengths. The frame version and existing SET and DEL encoding remain unchanged, so this release reads historical v1 logs. Older releases reject frames containing tag 3. A later change can add tags for typed values and absolute expiry deadlines, or use a new frame version if the encoding changes. A batch provides the frame boundary for an atomic commit.
 
 ## Durability and recovery
 
-SET and successful DEL append a complete frame and sync the file before updating the index and replying. A missing DEL leaves the file untouched. A write, short write, or sync failure ends the session without acknowledging or publishing that mutation in the index. An uncertain failure can leave a complete frame behind, which will be replayed if valid on restart. The process does not automatically retry such a write.
+Each mutating command appends one complete frame and syncs the file before updating the index and replying. MSET writes its pairs in supplied order in one frame. FLUSHDB writes a clear marker and leaves historical frames intact. A missing DEL leaves the file untouched. A write, short write, or sync failure ends the session without acknowledging or publishing that mutation in the index. An uncertain failure can leave a complete frame behind, which will be replayed if valid on restart. The process does not automatically retry such a write.
 
 Replay verifies the header, complete frame checksum, and all mutations before it passes a batch to the engine. Batches replay in order and later writes win. A structurally recognizable incomplete tail is truncated to the last valid frame boundary and that repair is synced before input is accepted. Invalid complete headers or frames, unsupported versions, and malformed batches are fatal and are preserved on disk for diagnosis. Startup failures produce diagnostics on stderr.
 

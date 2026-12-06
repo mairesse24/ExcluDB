@@ -2,7 +2,7 @@
 
 **ExcluDB** is a planned lightweight, persistent key-value database engine built from scratch. Its initial milestone is a command-line database that satisfies the CSCE 4350 project and Gradebot tests. A personal project warehouse (**ExcluDB Studio**) is a **future optional application**, not part of the required database protocol.
 
-> Status: The core CLI supports SET, GET, DEL, EXISTS, and EXIT using the custom in-memory index. SET and successful DEL persist in `data.db`, which replays on startup. See the [storage format and recovery rules](docs/STORAGE.md).
+> Status: The CLI supports SET, GET, DEL, EXISTS, EXIT, MSET, MGET, RANGE, INCR, DECR, and FLUSHDB using the custom in-memory index. Mutations persist in `data.db`, which replays on startup. See the [storage format and recovery rules](docs/STORAGE.md).
 
 ## Goals
 

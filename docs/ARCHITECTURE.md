@@ -39,7 +39,7 @@ A logical entry needs a key, type tag (string/hash/list), value, and optional ab
 
 - `data.db` is an append-only write-ahead log. The [storage format](STORAGE.md) documents versioned, bounded frame encoding and CRC32 validation.
 - At startup the process replays complete validated batches and syncs any truncation of an incomplete trailing frame. Corruption and uncertain I/O failures are fatal.
-- SET and successful DEL sync the log before updating the custom index or reporting success.
+- Each mutation or batch, including a clear marker, syncs the log before updating the custom index or reporting success.
 - The planned transaction design stages writes in memory, including cloned mutable values and deletion markers, and appends one atomic batch at commit. Reads see staged writes and ABORT discards the overlay. A future encoding must store absolute expiration deadlines so they survive restart.
 
 ## Commands

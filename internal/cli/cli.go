@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -56,45 +57,94 @@ func execute(db *engine.Engine, tokens []string) (reply string, exit bool, err e
 		return unknown, false, nil
 	}
 	command := strings.ToUpper(tokens[0])
-	var arguments int
+	n := len(tokens) - 1
+	var validArity bool
 	switch command {
-	case "SET":
-		arguments = 2
-	case "GET", "DEL", "EXISTS":
-		arguments = 1
-	case "EXIT":
-		arguments = 0
+	case "SET", "RANGE":
+		validArity = n == 2
+	case "GET", "DEL", "EXISTS", "INCR", "DECR":
+		validArity = n == 1
+	case "EXIT", "FLUSHDB":
+		validArity = n == 0
+	case "MSET":
+		validArity = n >= 2 && n%2 == 0
+	case "MGET":
+		validArity = n >= 1
 	default:
 		return unknown, false, nil
 	}
-	if len(tokens)-1 != arguments {
+	if !validArity {
 		return arity, false, nil
 	}
 	if command == "EXIT" {
 		return "", true, nil
 	}
-
-	key := tokens[1]
-	if key == "" {
+	reply, err = executeCommand(db, command, tokens[1:])
+	switch {
+	case errors.Is(err, engine.ErrEmptyKey):
 		return "ERR empty key", false, nil
+	case errors.Is(err, engine.ErrNotInteger):
+		return "ERR value is not an integer", false, nil
+	case errors.Is(err, engine.ErrIntegerOverflow):
+		return "ERR integer overflow", false, nil
+	case errors.Is(err, engine.ErrBatchTooLarge):
+		return "ERR mutation batch too large", false, nil
+	case err != nil:
+		return "", false, fmt.Errorf("persist %s: %w", command, err)
+	default:
+		return reply, false, nil
+	}
+}
+
+func executeCommand(db *engine.Engine, command string, args []string) (string, error) {
+	switch command {
+	case "FLUSHDB":
+		return "OK", db.Flush()
+	case "RANGE":
+		keys := db.Range(args[0], args[1])
+		return strings.Join(append(keys, "END"), "\n"), nil
+	case "MSET":
+		pairs := make([]engine.Pair, 0, len(args)/2)
+		for i := 0; i < len(args); i += 2 {
+			pairs = append(pairs, engine.Pair{Key: args[i], Value: args[i+1]})
+		}
+		return "OK", db.SetMany(pairs)
+	case "MGET":
+		values := make([]string, len(args))
+		for i, key := range args {
+			if key == "" {
+				return "", engine.ErrEmptyKey
+			}
+			value, found := db.Get(key)
+			if !found {
+				value = "nil"
+			}
+			values[i] = value
+		}
+		return strings.Join(values, "\n"), nil
+	}
+
+	key := args[0]
+	if key == "" {
+		return "", engine.ErrEmptyKey
 	}
 	switch command {
 	case "SET":
-		if err := db.Set(key, tokens[2]); err != nil {
-			return "", false, fmt.Errorf("persist SET: %w", err)
-		}
-		return "OK", false, nil
+		return "OK", db.Set(key, args[1])
 	case "GET":
 		value, _ := db.Get(key)
-		return value, false, nil
+		return value, nil
 	case "DEL":
 		deleted, err := db.Delete(key)
-		if err != nil {
-			return "", false, fmt.Errorf("persist DEL: %w", err)
-		}
-		return flagReply(deleted), false, nil
-	default: // EXISTS
-		return flagReply(db.Exists(key)), false, nil
+		return flagReply(deleted), err
+	case "EXISTS":
+		return flagReply(db.Exists(key)), nil
+	case "INCR":
+		n, err := db.Adjust(key, 1)
+		return strconv.FormatInt(n, 10), err
+	default: // DECR
+		n, err := db.Adjust(key, -1)
+		return strconv.FormatInt(n, 10), err
 	}
 }
 

@@ -29,8 +29,6 @@ func run() (err error) {
 		}
 	}()
 
-	db.SetPersistence(func(m engine.Mutation) error {
-		return log.Append([]engine.Mutation{m})
-	})
+	db.SetPersistence(log.Append)
 	return cli.Run(os.Stdin, os.Stdout, db)
 }

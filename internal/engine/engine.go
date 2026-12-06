@@ -1,7 +1,14 @@
 // Package engine implements database operations independently of terminal I/O.
 package engine
 
-import "github.com/mairesse24/ExcluDB/internal/index"
+import (
+	"errors"
+
+	"github.com/mairesse24/ExcluDB/internal/index"
+)
+
+// ErrBatchTooLarge indicates a rejected batch that did not attempt a write.
+var ErrBatchTooLarge = errors.New("mutation batch exceeds frame limits")
 
 // MutationKind identifies an operation that changes the committed index.
 type MutationKind uint8
@@ -9,18 +16,19 @@ type MutationKind uint8
 const (
 	MutationSet MutationKind = iota + 1
 	MutationDelete
+	MutationClear
 )
 
-// Mutation describes a single string write or deletion.
+// Mutation describes a string write, deletion, or database clear.
 type Mutation struct {
 	Kind  MutationKind
 	Key   string
 	Value string
 }
 
-// PersistFunc records a mutation before it becomes visible. An error leaves the
-// index unchanged. Callers must stop on error because the log may have changed.
-type PersistFunc func(Mutation) error
+// PersistFunc records a batch before it becomes visible. An error leaves the
+// index unchanged. Callers must stop on uncertain I/O errors.
+type PersistFunc func([]Mutation) error
 
 // Engine stores string entries and is used by a single command loop.
 type Engine struct {
@@ -51,16 +59,18 @@ func (e *Engine) apply(m Mutation) {
 		e.entries.Put(m.Key, m.Value)
 	case MutationDelete:
 		e.entries.Delete(m.Key)
+	case MutationClear:
+		e.entries = index.Table[string]{}
 	}
 }
 
-func (e *Engine) commit(m Mutation) error {
+func (e *Engine) commit(batch ...Mutation) error {
 	if e.persist != nil {
-		if err := e.persist(m); err != nil {
+		if err := e.persist(batch); err != nil {
 			return err
 		}
 	}
-	e.apply(m)
+	e.Replay(batch)
 	return nil
 }
 
